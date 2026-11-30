@@ -115,3 +115,75 @@
 /* in the full-screen editor the white footer sits under the grey canvas: give it room above the buttons */
 .i3.full:not(.lm) .i3-foot{padding-top:16px}
 .i3.sheet.fit.full:not(.lm):has(.i3-foot) .i3-pv .pw{width:min(100%,calc((100dvh - 16px - var(--i3h) - 56px - 84px) * .7071))}
+
+/* V3 Templates list: name + badge on top, chips (language, currency, document types) and last updated below.
+   The card opens the template; hovering it shows it in the preview; ⋯ opens Set as default / Duplicate / Delete. */
+.tl .tl-card{position:relative;display:block;padding:14px 64px 14px 16px;border-radius:16px}
+.tl .tl-card.open{z-index:3}
+.tl-hit{position:absolute;inset:0;border:0;background:transparent;border-radius:inherit;cursor:pointer}
+.tl-hit:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tl-top,.tl-meta{position:relative;pointer-events:none}
+.tl-top{display:flex;align-items:center;gap:12px;min-height:24px}
+.tl-top .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tl-meta .su{margin:0 0 0 4px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;border-radius:6px;background:var(--bg-2);color:var(--fg-2);font-size:11px;font-weight:500;line-height:1}
+.chip .flag svg{width:14px;height:10px;display:block;border-radius:2px}
+.tl-more{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:999px;background:transparent;color:var(--fg);display:grid;place-items:center;cursor:pointer;transition:background .15s}
+.tl-more svg{width:18px;height:18px;fill:currentColor}
+.tl-more:hover,.tl-more[aria-expanded="true"]{background:var(--bg-3)}
+.tl-more:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.tl-menu{position:absolute;right:8px;top:calc(100% - 14px);min-width:170px;padding:6px;border-radius:12px;background:var(--bg);border:1px solid var(--line);box-shadow:0 8px 24px rgba(10,12,16,.12);display:flex;flex-direction:column;transform-origin:top right;animation:tl-pop .14s cubic-bezier(.2,0,0,1)}
+.tl-menu button{border:0;background:transparent;text-align:left;height:40px;padding:0 14px;border-radius:8px;font-size:14px;color:var(--fg);cursor:pointer}
+.tl-menu button:hover:not(:disabled),.tl-menu button:focus-visible{background:var(--bg-2);outline:0}
+.tl-menu button.del{color:var(--danger)}
+.tl-menu button:disabled{color:var(--fg-3);cursor:not-allowed}
+@keyframes tl-pop{from{opacity:0;transform:scale(.96)}}
+
+.btn.dark.danger{background:var(--danger);color:#fff}
+/* V3 "Template footer: Yes": no ⋯, a click selects the card (outlined), actions sit in a footer under the page */
+.tl .tl-card.ft{padding-right:16px}
+.tl .tl-card.picked,.tl .tl-card.picked:hover{background:var(--bg);border-color:var(--fg);box-shadow:inset 0 0 0 .5px var(--fg)}
+.tl-foot{justify-content:space-between;border-top:1px solid var(--line);padding:16px 32px;animation:rise-in .2s ease-out}
+.tl-acts{display:flex;gap:12px}
+.tl-foot .btn.wh{border:1px solid var(--line-2);background:var(--bg)}
+.tl-del{background:transparent;color:var(--danger);padding:0 12px}
+.tl-del .i{width:16px;height:16px}
+.tl-del:hover:not(:disabled){background:color-mix(in srgb,var(--danger) 10%,transparent)}
+.tl-del:disabled{color:var(--fg-3);cursor:not-allowed}
+/* the paper shrinks only by the footer's height (73px), so it stays as big as it can */
+.i3.v3:has(.tl-foot) .i3-pv.tl-pv .pw{width:min(100%,560px,calc((100dvh - 16px - var(--i3h) - 112px - 73px) * .7071))}
+@media (max-width:900px){.tl-foot{padding:12px 16px 16px}.tl-acts .btn{padding:0 14px}}
+
+/* V3 "No preview": no preview panel; templates as a grid of cards, each with a thumbnail of the template on grey */
+.i3.lm .i3-list.tg,.i3-list.tg{max-width:none;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;align-content:start;padding:0 0 24px}
+.tg-card{position:relative;border:1px solid var(--line);border-radius:16px;background:var(--bg);overflow:clip;animation:rise-in .25s ease-out both;transition:border-color .15s,box-shadow .15s}
+.tg-card:nth-child(2){animation-delay:.04s}.tg-card:nth-child(3){animation-delay:.08s}
+.tg-card:hover{border-color:var(--line-2);box-shadow:0 2px 10px rgba(10,12,16,.06)}
+.tg-card.open{overflow:visible;z-index:3}
+.tg-thumb{height:200px;background:var(--bg-2);border-radius:15px 15px 0 0;overflow:hidden;display:flex;justify-content:center;padding-top:16px;pointer-events:none}
+/* the paper renders at a fixed size and is scaled down, so the thumbnail reads like the real document */
+.tg-paper{flex:none;width:560px;height:max-content;transform:scale(.44);transform-origin:top center;margin-bottom:-100%}
+.tg-paper .pw{width:560px;max-width:none;border:1px solid var(--line);border-radius:12px;box-shadow:none;margin:0}
+.tg-info{position:relative;padding:12px 12px 14px 16px;pointer-events:none}
+.tg-top{display:flex;align-items:center;gap:8px;min-height:36px}
+.tg-top .nm{flex:1;min-width:0;font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg-top .bd{font-size:12px;font-weight:500;padding:3px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent-fg)}
+.tg-top .bd.dr{background:var(--bg-3);color:var(--fg-2)}
+.tg-mw{position:relative;pointer-events:auto}
+.tg .tl-more{position:static;transform:none}
+.tg .tl-menu{right:0;top:calc(100% + 4px)}
+.tg-info .tl-meta{margin-top:4px}
+.tg-info .su{margin-top:8px;color:var(--fg-2);font-size:12px}
+
+/* V3 cards: name, "Last edited", then "Custom" + chips of what the template changes; Default badge centred on the right */
+.tl .tl-card{display:flex;align-items:center;gap:16px;padding:16px 64px 16px 20px}
+.tl .tl-card.ft{padding-right:20px}
+.tl-main{position:relative;flex:1;min-width:0;pointer-events:none}
+.tl-main .nm{font-size:16px;line-height:24px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-main .su,.tg-info .su{margin:2px 0 0;font-size:13px;line-height:20px;color:var(--fg-2)}
+.tl-main .tl-meta,.tg-info .tl-meta{margin-top:10px;gap:6px}
+.tl-cl{font-size:13px;color:var(--fg-2);margin-right:4px}
+.tl .chip{height:22px;padding:0 6px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--fg);font-size:12px;border-radius:6px}
+.tl .tl-card>.bd{position:relative;flex:none;margin:0;pointer-events:none;border:1px solid color-mix(in srgb,var(--accent-fg) 25%,transparent)}
+.tg-info .su{margin-top:0}

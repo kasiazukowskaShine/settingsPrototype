@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Sw } from '../../TemplateEditor.jsx'
 import { CURRENCIES, FlagSelect, ITEM_TYPES, LANGUAGES, PAYMENT_TERMS } from '../../GeneralPresets.jsx'
 import { ICONS } from '../../Icon.jsx'
-import { clone, setP } from '../../data.js'
+import { clone, newTpl, setP } from '../../data.js'
 import { BrandingForm, BrandPreview, savedBranding } from './BrandingPage.jsx'
 import { TemplatePreview } from './Layouts.jsx'
 import './wizard.css'
@@ -32,6 +32,15 @@ const CHECK = (
 )
 
 const NONE = { inv: false, quo: false, brand: false, pay: false }
+// which step a field belongs to; editing a field on a step that wasn't picked picks it
+const SECTION = (path) => (path.startsWith('inv.') ? 'inv' : path.startsWith('quo.') ? 'quo' : path === 'presets.terms' || path.startsWith('remind.') ? 'pay' : null)
+// number of settings that differ between two values (leaf by leaf)
+const diff = (a, b) =>
+  a && b && typeof a === 'object' && typeof b === 'object'
+    ? [...new Set([...Object.keys(a), ...Object.keys(b)])].reduce((n, k) => n + diff(a[k], b[k]), 0)
+    : JSON.stringify(a) === JSON.stringify(b) ? 0 : 1
+// the Totals select drives two flags; count it as one setting
+const invNorm = (x) => ({ ...x, cols: { ...x.cols, totalEx: undefined, totalInc: undefined, totals: x.cols.totalEx + '/' + x.cols.totalInc } })
 const ALL = { inv: true, quo: true, brand: true, pay: true }
 
 export default function TemplateWizard({ draft: initial, mode = 'create', start = 'general', onSave, onClose, onDirty }) {
@@ -40,6 +49,7 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
   const [orig] = useState(() => clone(initial))
   const [pick, setPick] = useState(() => (edit ? { ...ALL, ...initial.picks } : NONE))
   const [origPick] = useState(pick)
+  const [base] = useState(() => wizardDraft(newTpl('', false))) // company defaults, for the "Default" / "N changes" line under each step
   const [step, setStep] = useState(edit ? start : 'pick') // 'pick' = the customise screen before the step list
   const [seen, setSeen] = useState(() => new Set()) // create: steps already filled in get a check
   const [err, setErr] = useState(false)
@@ -47,7 +57,12 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
   const bodyRef = useRef(null)
   const id = useId()
 
-  const set = (path, v) =>
+  const set = (path, v) => {
+    const sec = SECTION(path)
+    if (sec && !pick[sec]) setPick((p) => ({ ...p, [sec]: true }))
+    setPatch(path, v)
+  }
+  const setPatch = (path, v) =>
     setD((x) => {
       const n = clone(x)
       setP(n, path, v)
@@ -59,11 +74,26 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
   }, [dirty])
 
   // Steps in the sidebar: General, then whatever was picked, in a fixed order. The pick screen comes before them all.
-  const steps = STEPS.filter(([k]) => k === 'general' || pick[k])
-  const active = steps.map(([k]) => k)
-  const at = active.indexOf(step) // -1 on the pick screen
-  const next = active[at + 1]
-  const done = (k) => !edit && k !== step && seen.has(k)
+  // Every step stays in the list; steps that weren't picked keep the defaults, so they show as done.
+  // Continue and Back only walk the picked ones.
+  const steps = STEPS
+  const isOn = (k) => k === 'general' || pick[k]
+  const order = STEPS.map(([k]) => k)
+  const idx = order.indexOf(step) // -1 on the pick screen
+  const next = step === 'pick' ? 'general' : order.slice(idx + 1).find(isOn)
+  const prev = idx > 0 ? order.slice(0, idx).reverse().find(isOn) : undefined
+  const done = (k) => k !== step && (!isOn(k) || (!edit && seen.has(k)))
+  const changes = {
+    inv: diff(invNorm(d.inv), invNorm(base.inv)),
+    quo: diff(d.quo, base.quo),
+    brand: diff(d.brand, base.brand),
+    pay: diff(d.presets.terms, base.presets.terms) + diff(d.remind, base.remind),
+  }
+  const sub = (k) => {
+    if (k === 'general') return null
+    const n = isOn(k) ? changes[k] : 0
+    return n ? n + (n === 1 ? ' change' : ' changes') : 'Default'
+  }
 
   const go = (k) => {
     if (step !== 'pick') setSeen((x) => new Set(x).add(step))
@@ -89,7 +119,7 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
     if (next) go(next)
     else finish(false)
   }
-  const back = () => (at > 0 ? go(active[at - 1]) : at === 0 ? go('pick') : onClose())
+  const back = () => (prev ? go(prev) : step === 'general' ? go('pick') : onClose())
 
   const pv = step === 'quo' ? 'quo' : 'inv'
   const cols = d.inv.cols
@@ -211,7 +241,7 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
       </div>
     ),
     // same controls as settings › Branding, scoped to this template
-    brand: <BrandingForm b={d.brand} setB={(fn) => setD((x) => ({ ...x, brand: typeof fn === 'function' ? fn(x.brand) : fn }))} />,
+    brand: <BrandingForm b={d.brand} setB={(fn) => (pick.brand || setPick((p) => ({ ...p, brand: true })), setD((x) => ({ ...x, brand: typeof fn === 'function' ? fn(x.brand) : fn })))} />,
     pay: (
       <>
         <div className="wz-f">
@@ -242,7 +272,10 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
               <li key={k}>
                 <button className={'wz-st ' + st} onClick={() => k !== step && go(k)} aria-current={st === 'cur' ? 'step' : undefined}>
                   <span className="wz-n">{st === 'done' ? CHECK : n + 1}</span>
-                  <span>{label}</span>
+                  <span className="wz-l">
+                    {label}
+                    {sub(k) && <small>{sub(k)}</small>}
+                  </span>
                 </button>
               </li>
             )

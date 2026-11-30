@@ -10,8 +10,10 @@
 .i3.wz>.wz-main{grid-row:1;grid-column:2}
 .i3.wz .i3-nav{transform:translateX(-100%);opacity:0;visibility:hidden;pointer-events:none;transition:transform .35s cubic-bezier(.4,0,.2,1),opacity .25s,visibility 0s .35s}
 .i3.wz:has(.wz-main.pick){grid-template-columns:0px minmax(0,1fr)}
-.wz-nav{min-width:0;transition:transform .35s cubic-bezier(.19,1,.22,1),opacity .25s ease .08s}
-.i3.wz:has(.wz-main.pick) .wz-nav{transform:translateX(-100%);opacity:0;visibility:hidden;transition:transform .35s cubic-bezier(.4,0,.2,1),opacity .2s ease,visibility 0s .35s}
+/* the step list fills its column (no fixed width) and its contents hug the column's right edge, so as the column
+   opens or closes the list slides with that edge: it never covers the form and its divider stays on the edge */
+.wz-nav{min-width:0;display:flex;justify-content:flex-end;transition:opacity .25s ease .08s}
+.i3.wz:has(.wz-main.pick) .wz-nav{opacity:0;visibility:hidden;transition:opacity .2s ease,visibility 0s .35s}
 .wz-head h2{animation:fade-in .2s ease-out both}
 /* editing opens straight onto the steps: the list fades in while the settings menu slides out under it */
 .wz-nav.in{animation:wz-in .3s cubic-bezier(.19,1,.22,1) .08s both}
@@ -19,7 +21,8 @@
 .wz-st:not(.cur){cursor:pointer}
 .wz-st.todo:hover .wz-n{background:var(--bg-3)}
 .wz-foot{animation:fade-in .25s ease-out both}
-.wz-nav{border-right:1px solid var(--line);padding:24px 12px 24px 24px;overflow:hidden auto;width:232px}
+.wz-nav{border-right:1px solid var(--line);padding:24px 12px 24px 24px;overflow:hidden auto}
+.wz-nav ol{flex:none;width:196px} /* fixed, so the labels don't rewrap while the column is narrow */
 .wz-nav ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
 .wz-st{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:0;text-align:left;font:inherit;font-size:14px;line-height:20px;color:var(--fg);border-radius:12px}
 .wz-st:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -30,6 +33,9 @@
 .wz-st.done:hover .wz-n{background:#c3efd6}
 .wz-st.off{color:var(--fg-3)}
 .wz-st.off .wz-n{color:var(--fg-3)}
+/* label with "Default" / "N changes" under it */
+.wz-l{display:flex;flex-direction:column;min-width:0}
+.wz-l small{font-size:12px;line-height:16px;color:var(--fg-2);font-variant-numeric:tabular-nums}
 
 .wz-main{min-width:0;display:flex;flex-direction:column}
 .wz-head{flex:none;height:var(--wzh);display:flex;align-items:center;justify-content:space-between;padding:0 24px 0 32px}

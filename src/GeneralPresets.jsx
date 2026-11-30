@@ -48,7 +48,7 @@ const FLAGS = {
   ),
 }
 
-function Flag({ code }) {
+export function Flag({ code }) {
   return (
     <span className="flag" aria-hidden="true">
       <svg viewBox="0 0 20 14" width="26" height="18">

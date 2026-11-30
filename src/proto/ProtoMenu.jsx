@@ -11,10 +11,11 @@ const GROUPS = [
   { key: 'i', label: 'Layout', options: ['Lumen as is', 'Idea 2', 'Idea 3'] },
   { key: 'n', label: 'Navbar in create flows', options: ['Hidden', 'Visible'] },
   { key: 'p', label: 'Preview side', options: ['Right', 'Left'] },
+  { key: 'f', label: 'Templates page', options: ['Dropdown', 'Footer', 'No preview'], when: (s) => s.v === 3 },
 ]
 
 export default function ProtoMenu() {
-  const s = { v: useVariant('v'), i: useVariant('i'), p: useVariant('p'), n: useVariant('n') }
+  const s = { v: useVariant('v'), i: useVariant('i'), p: useVariant('p'), n: useVariant('n'), f: useVariant('f') }
   const [open, setOpen] = useState(false)
   const root = useRef(null)
   const groups = GROUPS.filter((g) => !g.when || g.when(s))

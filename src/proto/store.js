@@ -5,9 +5,10 @@ import { useSyncExternalStore } from 'react'
 //   i -> ?i=  layout, for both versions (see LAYOUTS below)
 //   p -> ?p=  which side the preview sits on (1 right, 2 left)
 //   n -> ?n=  the app navbar in create flows and on the invoice page (1 hidden, 2 visible)
-const PARAMS = { v: 'v', i: 'i', p: 'p', n: 'n' }
-const MAX = { v: 3, i: 3, p: 2, n: 2 } // variants per prototype
-const DEF = { v: 2, i: 1, p: 1, n: 1 } // V2 is the current structure, so it opens there
+//   f -> ?f=  V3 Templates page: ⋯ dropdown on each card (1), click to select + action footer (2), list without preview (3)
+const PARAMS = { v: 'v', i: 'i', p: 'p', n: 'n', f: 'f' }
+const MAX = { v: 3, i: 3, p: 2, n: 2, f: 3 } // variants per prototype
+const DEF = { v: 2, i: 1, p: 1, n: 1, f: 1 } // V2 is the current structure, so it opens there
 const params = new URLSearchParams(location.search)
 const state = {}
 for (const k of Object.keys(PARAMS)) state[k] = Math.min(MAX[k], Math.max(1, parseInt(params.get(PARAMS[k]), 10) || DEF[k]))
