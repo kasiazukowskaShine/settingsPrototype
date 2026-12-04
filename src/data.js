@@ -47,7 +47,7 @@ let uid = 1
 export function newTpl(name, isDef) {
   const inv = { ...shared(), title: 'Invoice', approval: false }
   const quo = { ...shared(), title: 'Quote', validOn: true, valid: '30 days', same: true }
-  const presets = { language: 'French', currency: 'EUR', itemType: 'Product', terms: '30 days', contact: { first: '', last: '', email: '', phone: '' } }
+  const presets = { language: 'English', currency: 'EUR', itemType: 'Product', terms: '30 days', contact: { first: '', last: '', email: '', phone: '' } }
   return { id: uid++, name, isDef: !!isDef, updated: 'today', inv, quo, presets }
 }
 

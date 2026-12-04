@@ -8,6 +8,7 @@ import PurchaseCreate from './purchase/PurchaseCreate.jsx'
 // PROTO:idea start
 import IdeaOne from './proto/idea1/IdeaOne.jsx'
 import IdeaThree from './proto/idea3/IdeaThree.jsx'
+import { seedEmails } from './proto/idea3/Email.jsx'
 import { PROTO, useLayout, useVariant } from './proto/store.js'
 // PROTO:idea end
 export default function App() {
@@ -19,6 +20,7 @@ export default function App() {
   const [buying, setBuying] = useState(false)
   const [purchases, setPurchases] = useState([])
   const [templates, setTemplates] = useState(() => [newTpl('Standard', true)])
+  const [emails, setEmails] = useState(seedEmails) // V3 email templates (settings › Templates › Emails)
   const [toastMsg, setToastMsg] = useState('')
   const [toastOn, setToastOn] = useState(false)
   const timer = useRef()
@@ -66,7 +68,7 @@ export default function App() {
       <div className="modal-root" data-switch={switching ? '' : undefined}>
         {/* PROTO:idea start */}
         {open && PROTO && L.settings === 'one' && <IdeaOne L={L} toast={toast} onClose={() => setOpen(false)} />}
-        {open && PROTO && L.settings === 'three' && <IdeaThree lumen={L.lumen} sheet={L.sheet} fit={L.fit} wizard={L.wizard} templates={templates} setTemplates={setTemplates} toast={toast} onClose={() => setOpen(false)} />}
+        {open && PROTO && L.settings === 'three' && <IdeaThree lumen={L.lumen} sheet={L.sheet} fit={L.fit} wizard={L.wizard} templates={templates} setTemplates={setTemplates} emails={emails} setEmails={setEmails} toast={toast} onClose={() => setOpen(false)} />}
         {open && (!PROTO || L.settings === 'modal') && <SettingsModal sheet={PROTO && L.sheet} templates={templates} setTemplates={setTemplates} toast={toast} onClose={() => setOpen(false)} />}
         {/* PROTO:idea end */}
       </div>

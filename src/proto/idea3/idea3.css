@@ -216,3 +216,29 @@
 .tt .tl-menu{right:0;top:calc(100% + 4px);z-index:3;text-align:left}
 .tt tr.open{z-index:2}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* V3 Templates: Documents / Emails switch (same look as Branding's tabs, from branding.css) */
+.tt-wrap>.bp-tabs{margin-bottom:20px}
+.tt-intro.wide{max-width:640px}
+/* Emails: filters and table */
+.tt-filters{display:flex;gap:8px;margin:-8px 0 16px}
+.tt-filter{position:relative;display:inline-flex;align-items:center}
+.tt-filter select{appearance:none;field-sizing:content;height:40px;padding:0 36px 0 16px;border:1px solid var(--line-2);border-radius:999px;background:var(--bg);font:inherit;font-size:14px;font-weight:500;color:var(--fg);cursor:pointer}
+.tt-filter select:hover{border-color:var(--fg-3)}
+.tt-filter select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tt-filter .i{position:absolute;right:12px;width:16px;height:16px;pointer-events:none}
+.tt-empty{padding:32px 0;color:var(--fg-2)}
+/* Create template split button */
+.split{position:relative;display:inline-flex}
+.split .split-main{border-radius:999px 0 0 999px;padding-right:14px}
+.split .split-more{border-radius:0 999px 999px 0;padding:0 12px;margin-left:1px}
+.split .split-more .i{width:16px;height:16px;transition:transform .15s}
+.split .split-more[aria-expanded="true"] .i{transform:rotate(180deg)}
+.split-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:5;min-width:300px;padding:8px;border-radius:16px;background:var(--bg);border:1px solid var(--line);box-shadow:0 8px 24px rgba(10,12,16,.12);display:flex;flex-direction:column;gap:2px;transform-origin:top right;animation:tl-pop .14s cubic-bezier(.2,0,0,1)}
+.split-menu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px;border:0;border-radius:10px;background:transparent;text-align:left;cursor:pointer;font:inherit}
+.split-menu button:hover,.split-menu button:focus-visible{background:var(--bg-2);outline:0}
+.split-menu b{font-size:15px;font-weight:500;color:var(--fg)}
+.split-menu span{font-size:13px;color:var(--fg-2)}
+/* email template editor: same frame as the Branding page */
+.em-ed .i3-left{padding:8px 32px 32px}
+.em-kick{margin:0 0 4px;text-align:center;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#6b6f78}

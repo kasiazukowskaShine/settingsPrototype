@@ -6,8 +6,9 @@ import SpotlightSearch from '../../SpotlightSearch.jsx'
 import { TYL, clone, eff, newTpl, setP } from '../../data.js'
 import { Flag, LANGUAGES } from '../../GeneralPresets.jsx'
 import TemplateWizard, { wizardDraft } from './TemplateWizard.jsx'
-import BrandingPage, { brandFor } from './BrandingPage.jsx'
+import BrandingPage, { brandFor, savedBranding } from './BrandingPage.jsx'
 import { TemplatePreview } from './Layouts.jsx'
+import { EmailWizard, KINDS, KIND_LABEL, newEmail } from './Email.jsx'
 import './idea3.css'
 
 /**
@@ -50,17 +51,82 @@ function customChips(t, base) {
 
 const PAGES = ['Logo & branding', 'Payments & reminders', 'Compliance', 'E-invoices']
 
-export default function IdeaThree({ templates, setTemplates, toast, onClose, lumen = false, sheet = true, fit = false, wizard = false }) {
+export default function IdeaThree({ templates, setTemplates, emails = [], setEmails, toast, onClose, lumen = false, sheet = true, fit = false, wizard = false }) {
   const [E, setE] = useState(null) // { mode, draft, orig, tab, err }
   const [W, setW] = useState(null) // V3: { draft, mode, start } for the step layout (create and edit)
   const wDirty = useRef(false)
   const bDirty = useRef(false) // V3 Branding page has unsaved changes
+  // V3 Templates page: Documents (template table) or Emails (email templates, their own list and editor)
+  const [ttab, setTtab] = useState('docs')
+  const [M, setM] = useState(null) // email template being created / edited: { mode, draft, orig, err }
+  const [cmenu, setCmenu] = useState(false) // Create template ▾ menu
+  const [fType, setFType] = useState('all')
+  const [fLang, setFLang] = useState('all')
+  const [dType, setDType] = useState('all')
+  const [dLang, setDLang] = useState('all')
+  const mDirty = !!M && JSON.stringify(M.draft) !== JSON.stringify(M.orig)
+  const openEmail = (x) => setM({ mode: 'edit', draft: { ...x }, orig: { ...x }, err: false })
+  const createEmail = () => {
+    const d = newEmail('', fType === 'all' ? 'inv' : fType, fLang === 'all' ? 'English' : fLang)
+    d.isDef = !emails.some((x) => x.isDef && x.kind === d.kind && x.language === d.language)
+    setTtab('emails')
+    setM({ mode: 'create', draft: d, orig: { ...d }, err: false })
+  }
+  const closeEmail = () =>
+    mDirty ? setDlg({ msg: M.mode === 'create' ? 'Your new email template hasn’t been saved.' : `Changes to “${M.orig.name}” haven’t been saved.`, next: () => setM(null) }) : setM(null)
+  const saveEmail = (check) => {
+    const d = { ...M.draft, name: M.draft.name.trim() }
+    if (!d.name) return setM((m) => ({ ...m, err: true }))
+    if (check === true) return
+    const others = emails.filter((x) => x.id !== d.id && x.kind === d.kind && x.language === d.language)
+    // one default per type and language: the only template for a pair is its default; turning the default off hands it to another
+    if (!others.length) d.isDef = true
+    setEmails((list) => {
+      let next = M.mode === 'create' ? [...list, d] : list.map((x) => (x.id === d.id ? d : x))
+      if (d.isDef) next = next.map((x) => (x.id !== d.id && x.kind === d.kind && x.language === d.language ? { ...x, isDef: false } : x))
+      else if (!next.some((x) => x.isDef && x.kind === d.kind && x.language === d.language)) next = next.map((x) => (x.id === others[0].id ? { ...x, isDef: true } : x))
+      return next
+    })
+    setM(null)
+    toast(M.mode === 'create' ? 'Email template created.' : 'Email template saved.')
+  }
+  // one default per type and language
+  const setEmailDefault = (x) => {
+    setEmails((list) => list.map((y) => (y.kind === x.kind && y.language === x.language ? { ...y, isDef: y.id === x.id } : y)))
+    toast(`“${x.name}” is now the default for ${KIND_LABEL[x.kind].toLowerCase()} in ${x.language}.`)
+  }
+  const duplicateEmail = (x) => {
+    const c = { ...x, brand: { ...x.brand }, id: newEmail('', x.kind, x.language).id, name: x.name + ' (copy)', isDef: false }
+    setEmails((list) => {
+      const i = list.findIndex((y) => y.id === x.id)
+      return [...list.slice(0, i + 1), c, ...list.slice(i + 1)]
+    })
+    toast('Email template duplicated.')
+  }
+  // each type keeps at least one email template; deleting a default hands it to another of the same type and language
+  const removeEmail = (x) =>
+    setDlg({
+      title: 'Delete email template?',
+      msg: `“${x.name}” will be removed. Emails already sent won’t change.`,
+      ok: 'Delete',
+      danger: true,
+      next: () => {
+        setEmails((list) => {
+          let next = list.filter((y) => y.id !== x.id)
+          const pair = next.find((y) => y.kind === x.kind && y.language === x.language)
+          if (x.isDef && pair) next = next.map((y) => (y.id === pair.id ? { ...y, isDef: true } : y))
+          return next
+        })
+        toast('Email template deleted.')
+      },
+    })
   const BRAND = 'Branding'
   const pages = wizard ? [BRAND, ...PAGES.slice(1)] : PAGES
   // V3: leaving the Branding page (another page, or closing settings) asks first when it has unsaved changes
   const leave = (next) => {
     if (page === BRAND && bDirty.current) setDlg({ msg: 'Your branding changes haven’t been saved.', next: () => ((bDirty.current = false), next()) })
-    else next()
+    else if (mDirty) setDlg({ msg: M.mode === 'create' ? 'Your new email template hasn’t been saved.' : `Changes to “${M.orig.name}” haven’t been saved.`, next: () => (setM(null), next()) })
+    else (setM(null), next())
   }
   const [hover, setHover] = useState(0)
   const [dlg, setDlg] = useState(null)
@@ -219,18 +285,27 @@ export default function IdeaThree({ templates, setTemplates, toast, onClose, lum
   }, [menu])
 
   useEffect(() => {
+    if (!cmenu) return
+    const off = (e) => !e.target.closest('.split') && setCmenu(false)
+    document.addEventListener('pointerdown', off)
+    return () => document.removeEventListener('pointerdown', off)
+  }, [cmenu])
+
+  useEffect(() => {
     if (E?.err && nameRef.current) nameRef.current.focus()
   }, [E?.err])
 
   // Escape closes the innermost layer: dialog, editor, then settings.
   const latest = useRef()
-  latest.current = { dlg, E, W, menu, askDiscard, onClose, closeWizard, leave }
+  latest.current = { dlg, E, W, M, menu, cmenu, askDiscard, onClose, closeWizard, closeEmail, leave }
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== 'Escape') return
       const s = latest.current
       if (s.dlg) setDlg(null)
       else if (s.menu != null) setMenu(null)
+      else if (s.cmenu) setCmenu(false)
+      else if (s.M) s.closeEmail()
       else if (s.W) s.closeWizard()
       else if (s.E) s.askDiscard(() => setE(null))
       else s.leave(s.onClose)
@@ -269,12 +344,113 @@ export default function IdeaThree({ templates, setTemplates, toast, onClose, lum
   const pv = E ? (E.tab === 'quo' ? 'quo' : 'inv') : 'inv'
   const isDraftTpl = E?.mode === 'edit' && E.orig.draft
 
+  // V3 Templates › Emails: email templates by type and language, each pair with one default
+  const langs = [...new Set(emails.map((x) => x.language))]
+  const shownEmails = emails
+    .filter((x) => (fType === 'all' || x.kind === fType) && (fLang === 'all' || x.language === fLang))
+    .sort((a, b) => KINDS.findIndex(([k]) => k === a.kind) - KINDS.findIndex(([k]) => k === b.kind))
+  // Type / Language pill filters, shared by the Documents and Emails tables
+  const filters = ([type, setType, types], [lang, setLang, ls]) => (
+    <div className="tt-filters">
+      <label className="tt-filter">
+        <span className="sr">Type</span>
+        <select value={type} onChange={(e) => setType(e.target.value)}>
+          <option value="all">Type: All</option>
+          {types.map(([k, l]) => (
+            <option key={k} value={k}>Type: {l}</option>
+          ))}
+        </select>
+        {ICONS.chevDown()}
+      </label>
+      <label className="tt-filter">
+        <span className="sr">Language</span>
+        <select value={lang} onChange={(e) => setLang(e.target.value)}>
+          <option value="all">Language: All</option>
+          {ls.map((l) => (
+            <option key={l} value={l}>Language: {l}</option>
+          ))}
+        </select>
+        {ICONS.chevDown()}
+      </label>
+    </div>
+  )
+  const docLangs = [...new Set(templates.map((x) => x.presets.language))]
+  const shownDocs = templates.filter((x) => (dType === 'all' || docTypes(x).includes(dType)) && (dLang === 'all' || x.presets.language === dLang))
+  const emailList = (
+    <>
+      <p className="tt-intro wide">Email templates are separate from document templates. Each type and language has one default, used when you send.</p>
+      {filters([fType, setFType, KINDS], [fLang, setFLang, langs])}
+      {shownEmails.length ? (
+        <table className="tt">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Language</th>
+              <th>Type</th>
+              <th><span className="sr">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {shownEmails.map((x) => {
+              const lang = LANGUAGES.find((l) => l.value === x.language)
+              const open = menu === x.id
+              const act = (fn) => () => {
+                setMenu(null)
+                fn(x)
+              }
+              const lastOfType = !emails.some((y) => y.id !== x.id && y.kind === x.kind)
+              return (
+                <tr key={x.id} className={open ? 'open' : undefined}>
+                  <td>
+                    <button className="tl-hit" onClick={() => openEmail(x)} aria-label={'Edit ' + x.name} />
+                    <span className="nm">{x.name}</span>
+                  </td>
+                  <td>
+                    <span className="tt-lang">
+                      {lang && <Flag code={lang.flag} />}
+                      {x.language}
+                    </span>
+                  </td>
+                  <td>
+                    <span className="tt-types">
+                      <span className="chip">{KIND_LABEL[x.kind]}</span>
+                    </span>
+                  </td>
+                  <td className="tt-end">
+                    {x.isDef && <span className="bd">Default</span>}
+                    <span className="tt-mw">
+                      <button className="tl-more" aria-label={'More actions for ' + x.name} aria-haspopup="menu" aria-expanded={open} onClick={() => setMenu(open ? null : x.id)}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></svg>
+                      </button>
+                      {open && (
+                        <div className="tl-menu" role="menu">
+                          <button role="menuitem" onClick={act(openEmail)}>Edit</button>
+                          {!x.isDef && <button role="menuitem" onClick={act(setEmailDefault)}>Set as default</button>}
+                          <button role="menuitem" onClick={act(duplicateEmail)}>Duplicate</button>
+                          <button role="menuitem" className="del" onClick={act(removeEmail)} disabled={lastOfType}>
+                            Delete
+                          </button>
+                        </div>
+                      )}
+                    </span>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      ) : (
+        <p className="tt-empty">No email templates match these filters.</p>
+      )}
+    </>
+  )
+
   return (
     <>
       {/* One frame for list, editor and V3 wizard, so switching between them animates inside it instead of swapping it */}
-      <div className={'i3' + (lumen || W ? ' lm' : '') + (sheet || W ? ' sheet' : '') + (fit && !W ? ' fit' : '') + (E ? ' full' : '') + (W ? ' wz' : '') + (wizard ? ' v3' : '')} role="dialog" aria-modal="true" aria-label={W ? (W.mode === 'edit' ? 'Template editor' : 'New template') : E ? 'Template editor' : 'Settings'}>
+      <div className={'i3' + (lumen || W || M ? ' lm' : '') + (sheet || W || M ? ' sheet' : '') + (fit && !W && !M ? ' fit' : '') + (E ? ' full' : '') + (W || M ? ' wz' : '') + (wizard ? ' v3' : '')} role="dialog" aria-modal="true" aria-label={W ? (W.mode === 'edit' ? 'Template editor' : 'New template') : M ? (M.mode === 'edit' ? 'Edit email template' : 'New email template') : E ? 'Template editor' : 'Settings'}>
         {/* the settings menu stays mounted under the wizard too, so it can slide out (and back) like it does for the editor */}
-        <aside className="snav i3-nav" aria-hidden={E || W ? 'true' : undefined} inert={!!(E || W)}>
+        <aside className="snav i3-nav" aria-hidden={E || W || M ? 'true' : undefined} inert={!!(E || W || M)}>
             <h3>Settings</h3>
             <SpotlightSearch templates={templates} onPick={gotoRes} />
             <div className="sgrp">
@@ -289,7 +465,22 @@ export default function IdeaThree({ templates, setTemplates, toast, onClose, lum
               Templates
             </button>
         </aside>
-        {W ? (
+        {M ? (
+          <EmailWizard
+            key={M.mode + M.draft.id}
+            draft={M.draft}
+            setDraft={(fn) => setM((m) => {
+              const draft = typeof fn === 'function' ? fn(m.draft) : fn
+              return { ...m, draft, err: m.err && !draft.name.trim() }
+            })}
+            mode={M.mode}
+            err={M.err}
+            emails={emails}
+            company={savedBranding()}
+            onClose={closeEmail}
+            onSave={saveEmail}
+          />
+        ) : W ? (
           <TemplateWizard key={W.mode + W.draft.id} draft={W.draft} mode={W.mode} start={W.start} onSave={(d, asDraft) => commit(d, asDraft, W.mode)} onClose={closeWizard} onDirty={(v) => (wDirty.current = v)} />
         ) : (
         <div className="i3-main">
@@ -330,10 +521,33 @@ export default function IdeaThree({ templates, setTemplates, toast, onClose, lum
             <>
               <h2>{page || 'Templates'}</h2>
               <div className="i3-acts">
-                {!page && (
+                {!page && !M && !wizard && (
                   <button className="btn dark" onClick={openCreate}>
-                    {wizard && ICONS.plus()}Create template
+                    Create template
                   </button>
+                )}
+                {/* V3: split button. The main part creates what the current tab lists; ▾ offers both kinds */}
+                {!page && !M && wizard && (
+                  <div className="split">
+                    <button className="btn dark split-main" onClick={ttab === 'emails' ? createEmail : openCreate}>
+                      {ICONS.plus()}Create template
+                    </button>
+                    <button className="btn dark split-more" aria-label="More template types" aria-haspopup="menu" aria-expanded={cmenu} onClick={() => setCmenu((v) => !v)}>
+                      {ICONS.chevDown()}
+                    </button>
+                    {cmenu && (
+                      <div className="split-menu" role="menu">
+                        <button role="menuitem" onClick={() => (setCmenu(false), openCreate())}>
+                          <b>Document template</b>
+                          <span>Layout, branding and document settings</span>
+                        </button>
+                        <button role="menuitem" onClick={() => (setCmenu(false), createEmail())}>
+                          <b>Email template</b>
+                          <span>Subject and message</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 )}
                 <button className="lv-x" onClick={() => leave(onClose)} aria-label="Close settings">
                   {ICONS.close()}
@@ -374,7 +588,18 @@ export default function IdeaThree({ templates, setTemplates, toast, onClose, lum
             ) : (
               wizard ? (
                 <div className="tt-wrap">
+                  <div className="bp-tabs" role="tablist" aria-label="Template type">
+                    {[['docs', 'Documents'], ['emails', 'Emails']].map(([k, l]) => (
+                      <button key={k} role="tab" aria-selected={ttab === k} className={ttab === k ? 'on' : ''} onClick={() => (setTtab(k), setMenu(null))}>
+                        {l}
+                      </button>
+                    ))}
+                  </div>
+                  {ttab === 'emails' ? emailList : (
+                  <>
                   <p className="tt-intro">Edit {(templates.find((x) => x.isDef) || templates[0]).name} template to change the current default settings. Create a new template based on your needs.</p>
+                  {filters([dType, setDType, [['Invoice', 'Invoices'], ['Quote', 'Quotes']]], [dLang, setDLang, docLangs])}
+                  {shownDocs.length ? (
                   <table className="tt">
                     <thead>
                       <tr>
@@ -385,7 +610,7 @@ export default function IdeaThree({ templates, setTemplates, toast, onClose, lum
                       </tr>
                     </thead>
                     <tbody>
-                      {templates.map((x) => {
+                      {shownDocs.map((x) => {
                         const open = menu === x.id
                         const act = (fn) => () => {
                           setMenu(null)
@@ -433,6 +658,11 @@ export default function IdeaThree({ templates, setTemplates, toast, onClose, lum
                       })}
                     </tbody>
                   </table>
+                  ) : (
+                    <p className="tt-empty">No document templates match these filters.</p>
+                  )}
+                  </>
+                  )}
                 </div>
               ) : (
               <div className="i3-card i3-list">

@@ -5,7 +5,6 @@ import { ICONS } from '../../Icon.jsx'
 import { SK, clone, newTpl, setP } from '../../data.js'
 import { BrandingForm, BrandPreview, savedBranding } from './BrandingPage.jsx'
 import { TemplatePreview } from './Layouts.jsx'
-import { EmailForm, EmailPreview, defaultEmail } from './Email.jsx'
 import './wizard.css'
 
 /**
@@ -56,7 +55,6 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
   const [step, setStep] = useState(edit ? start : 'pick') // 'pick' = the customise screen before the step list
   const [seen, setSeen] = useState(() => new Set()) // create: steps already filled in get a check
   const [err, setErr] = useState(false)
-  const [view, setView] = useState({ inv: 'data', quo: 'data' }) // Invoice and Quote steps: the document fields or its email
   const nameRef = useRef(null)
   const bodyRef = useRef(null)
   const id = useId()
@@ -87,10 +85,9 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
   const next = step === 'pick' ? 'general' : order.slice(idx + 1).find(isOn)
   const prev = idx > 0 ? order.slice(0, idx).reverse().find(isOn) : undefined
   const done = (k) => k !== step && (!isOn(k) || (!edit && seen.has(k)))
-  const baseFor = (k) => base[k]
   const changes = {
-    inv: diff(invNorm(d.inv), invNorm(baseFor('inv'))),
-    quo: diff(quoNorm(d.quo, base.quo), quoNorm(baseFor('quo'), base.quo)),
+    inv: diff(invNorm(d.inv), invNorm(base.inv)),
+    quo: diff(quoNorm(d.quo, base.quo), quoNorm(base.quo, base.quo)),
     brand: diff(d.brand, base.brand),
   }
   const sub = (k) => {
@@ -229,17 +226,6 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
     </div>
   )
 
-  const seg = (k) => (
-    <div className="bp-tabs" role="tablist" aria-label={(k === 'inv' ? 'Invoice' : 'Quote') + ' settings'}>
-      {[['data', k === 'inv' ? 'Invoice' : 'Quote'], ['msg', 'Email']].map(([v, l]) => (
-        <button key={v} role="tab" aria-selected={view[k] === v} className={view[k] === v ? 'on' : undefined} onClick={() => setView((x) => ({ ...x, [k]: v }))}>
-          {l}
-        </button>
-      ))}
-    </div>
-  )
-  const emailForm = (k) => <EmailForm key={k} kind={k} email={d[k].email} onChange={(v) => set(k + '.email', v)} />
-
   const pages = {
     general: (
       <>
@@ -287,14 +273,8 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
         <div className="wz-docs">{PICKS.map(card)}</div>
       </div>
     ),
-    inv: view.inv === 'msg' ? (
+    inv: (
       <>
-        {seg('inv')}
-        {emailForm('inv')}
-      </>
-    ) : (
-      <>
-        {seg('inv')}
         {titleField('inv')}
         {docFields('inv')}
         <div className="wz-f">
@@ -303,14 +283,8 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
         </div>
       </>
     ),
-    quo: view.quo === 'msg' ? (
+    quo: (
       <>
-        {seg('quo')}
-        {emailForm('quo')}
-      </>
-    ) : (
-      <>
-        {seg('quo')}
         {titleField('quo')}
         <div className="wz-f">
           <span className="fl">Default quote validity</span>
@@ -374,14 +348,12 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
           </button>
         </header>
         <div className="wz-body">
-          <div className="wz-form" ref={bodyRef} key={step + (view[step] || '')}>
+          <div className="wz-form" ref={bodyRef} key={step}>
             {pages[step]}
           </div>
           <aside className="i3-pv" aria-label="Preview">
             {step === 'brand' ? (
               <BrandPreview b={d.brand} />
-            ) : (step === 'inv' || step === 'quo') && view[step] === 'msg' ? (
-              <EmailPreview kind={step} email={d[step].email} accent={(pick.brand ? d.brand : savedBranding()).main} />
             ) : (
               <TemplatePreview t={d} kind={pv} brand={pick.brand ? d.brand : savedBranding()} />
             )}
@@ -415,10 +387,6 @@ export function wizardDraft(t) {
     remind: t.remind ? clone(t.remind) : { before: true, on: true, after: false },
     // "Use invoice settings" is on by default; a quote that follows the invoice gets the invoice's values, so
     // switching it off starts from them
-    quo: {
-      ...(t.quo.same ? { ...clone(t.quo), ...Object.fromEntries(SK.map((k) => [k, clone(t.inv[k])])) } : clone(t.quo)),
-      email: t.quo.email ? clone(t.quo.email) : defaultEmail('quo'),
-    },
-    inv: { ...clone(t.inv), email: t.inv.email ? clone(t.inv.email) : defaultEmail('inv') },
+    quo: t.quo.same ? { ...clone(t.quo), ...Object.fromEntries(SK.map((k) => [k, clone(t.inv[k])])) } : clone(t.quo),
   }
 }

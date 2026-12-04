@@ -114,3 +114,16 @@
 .em-sum .b{font-weight:600}
 .em-cta{display:block;height:40px;line-height:40px;border-radius:8px;text-align:center;color:#fff;font-weight:600}
 .em-ft{padding:14px;background:#f4f4f5;text-align:center;font-size:12px;line-height:18px}
+
+/* email template wizard */
+.em-def{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin:16px 0 24px}
+.em-def>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.em-def b{font-size:16px;line-height:24px;font-weight:500}
+.em-def span{color:var(--fg-2);font-size:14px;line-height:20px}
+.em-def .sw{flex:none;margin-top:2px}
+.em-color{display:flex;align-items:center;gap:12px}
+.em-color .inp{width:140px}
+.em-color .inp:disabled{background:var(--bg-2);color:var(--fg-2)}
+.em-note{font-size:13px;color:var(--fg-2)}
+.em-subj{margin-top:-6px}
+.em-logo{width:40px;height:40px;margin:0 auto 12px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;letter-spacing:.02em}
