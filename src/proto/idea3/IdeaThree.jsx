@@ -6,7 +6,6 @@ import SpotlightSearch from '../../SpotlightSearch.jsx'
 import { TYL, clone, eff, newTpl, setP } from '../../data.js'
 import { Flag, LANGUAGES } from '../../GeneralPresets.jsx'
 import TemplateWizard, { wizardDraft } from './TemplateWizard.jsx'
-import { useVariant } from '../store.js'
 import BrandingPage, { brandFor } from './BrandingPage.jsx'
 import { TemplatePreview } from './Layouts.jsx'
 import './idea3.css'
@@ -19,6 +18,12 @@ import './idea3.css'
 // V3 cards: what a template changes compared with the company defaults, as short chips ("FR", "USD", "15 days", "No VAT column")
 const COLS = [['date', 'Date'], ['qty', 'Quantity'], ['unit', 'Unit'], ['price', 'Unit price'], ['vat', 'VAT']]
 const REFS = [['po', 'PO number'], ['ref', 'Reference number'], ['cust', 'Customer ID']]
+// which documents a template applies to: the default (and templates from before the pick screen) covers both
+function docTypes(t) {
+  if (t.isDef || !t.picks) return ['Invoice', 'Quote']
+  return t.picks.quo && !t.picks.inv ? ['Quote'] : t.picks.quo ? ['Invoice', 'Quote'] : ['Invoice']
+}
+
 function customChips(t, base) {
   const x = wizardDraft(t)
   const out = []
@@ -28,7 +33,6 @@ function customChips(t, base) {
     out.push({ key: 'lang', flag: l?.flag, text: p.language.slice(0, 2).toUpperCase(), title: p.language })
   }
   if (p.currency !== bp.currency) out.push({ key: 'cur', text: p.currency })
-  if (p.terms !== bp.terms) out.push({ key: 'terms', text: p.terms })
   if (p.itemType !== bp.itemType) out.push({ key: 'item', text: p.itemType + ' items' })
   if (t.picks?.brand) out.push({ key: 'brand', text: 'Custom branding' })
   if (x.inv.title !== base.inv.title) out.push({ key: 'title', text: `“${x.inv.title}” title` })
@@ -41,8 +45,6 @@ function customChips(t, base) {
     else if (x.quo.valid !== base.quo.valid) out.push({ key: 'qv', text: `Quotes valid ${x.quo.valid}` })
     if (x.quo.title !== base.quo.title) out.push({ key: 'qt', text: `“${x.quo.title}” quote title` })
   }
-  if (JSON.stringify(x.remind) !== JSON.stringify(base.remind))
-    out.push({ key: 'rem', text: Object.values(x.remind).some(Boolean) ? 'Custom reminders' : 'No reminders' })
   return out
 }
 
@@ -65,10 +67,9 @@ export default function IdeaThree({ templates, setTemplates, toast, onClose, lum
   const [page, setPage] = useState('') // '' = templates list, otherwise a placeholder settings page
   const [hl, setHl] = useState(null)
   const [menu, setMenu] = useState(null) // V3: id of the template whose ⋯ menu is open
-  // V3 prototype setting "Template footer": click selects a card and a footer holds its actions, instead of ⋯ menus
-  const footV = useVariant('f')
-  const foot = wizard && footV === 2
-  const grid = wizard && footV === 3 // "No preview": templates as a grid of cards with thumbnails, no preview panel
+  // V3 templates overview: a table (title, language, type) with ⋯ menus and no preview panel
+  const foot = false
+  const grid = wizard
   const [sel, setSel] = useState(null)
   const selT = foot ? templates.find((x) => x.id === sel) : null
   const [focusField, setFocusField] = useState(null)
@@ -330,8 +331,8 @@ export default function IdeaThree({ templates, setTemplates, toast, onClose, lum
               <h2>{page || 'Templates'}</h2>
               <div className="i3-acts">
                 {!page && (
-                  <button className={wizard ? 'btn' : 'btn dark'} onClick={openCreate}>
-                    Create template
+                  <button className="btn dark" onClick={openCreate}>
+                    {wizard && ICONS.plus()}Create template
                   </button>
                 )}
                 <button className="lv-x" onClick={() => leave(onClose)} aria-label="Close settings">
@@ -372,77 +373,66 @@ export default function IdeaThree({ templates, setTemplates, toast, onClose, lum
               </div>
             ) : (
               wizard ? (
-                <div className={'i3-card i3-list tl' + (grid ? ' tg' : '')} onMouseLeave={() => !foot && setHover(-1)}>
-                  {templates.map((x, i) => {
-                    const open = menu === x.id
-                    const act = (fn) => () => {
-                      setMenu(null)
-                      fn(x)
-                    }
-                    const more = (
-                      <button
-                        className="tl-more"
-                        aria-label={'More actions for ' + x.name}
-                        aria-haspopup="menu"
-                        aria-expanded={open}
-                        onClick={() => setMenu(open ? null : x.id)}
-                        onFocus={() => setHover(i)}
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></svg>
-                      </button>
-                    )
-                    const dropdown = open && (
-                      <div className="tl-menu" role="menu">
-                        {!x.isDef && !x.draft && <button role="menuitem" onClick={act(setDefault)}>Set as default</button>}
-                        <button role="menuitem" onClick={act(duplicate)}>Duplicate</button>
-                        <button role="menuitem" className="del" onClick={act(remove)} disabled={templates.length < 2}>
-                          Delete
-                        </button>
-                      </div>
-                    )
-                    // "No preview": thumbnail on top, then name + badge + ⋯, chips, last updated
-                    if (grid)
-                      return (
-                        <div key={x.id} className={'tg-card' + (open ? ' open' : '')}>
-                          <button className="tl-hit" onClick={() => openEdit(x.id)} aria-label={'Edit ' + x.name} />
-                          <div className="tg-thumb" aria-hidden="true">
-                            <div className="tg-paper">
-                              <TemplatePreview t={x} brand={brandFor(x)} />
-                            </div>
-                          </div>
-                          <div className="tg-info">
-                            <div className="tg-top">
+                <div className="tt-wrap">
+                  <p className="tt-intro">Edit {(templates.find((x) => x.isDef) || templates[0]).name} template to change the current default settings. Create a new template based on your needs.</p>
+                  <table className="tt">
+                    <thead>
+                      <tr>
+                        <th>Title</th>
+                        <th>Language</th>
+                        <th>Type</th>
+                        <th><span className="sr">Actions</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {templates.map((x) => {
+                        const open = menu === x.id
+                        const act = (fn) => () => {
+                          setMenu(null)
+                          fn(x)
+                        }
+                        const lang = LANGUAGES.find((l) => l.value === x.presets.language)
+                        return (
+                          <tr key={x.id} className={open ? 'open' : undefined}>
+                            <td>
+                              {/* the whole row opens the template; ⋯ sits above that hit area */}
+                              <button className="tl-hit" onClick={() => openEdit(x.id)} aria-label={'Edit ' + x.name} />
                               <span className="nm">{x.name}</span>
+                            </td>
+                            <td>
+                              <span className="tt-lang">
+                                {lang && <Flag code={lang.flag} />}
+                                {x.presets.language}
+                              </span>
+                            </td>
+                            <td>
+                              <span className="tt-types">
+                                {docTypes(x).map((k) => <span key={k} className="chip">{k}</span>)}
+                              </span>
+                            </td>
+                            <td className="tt-end">
                               {x.draft ? <span className="bd dr">Draft</span> : x.isDef && <span className="bd">Default</span>}
-                              <div className="tg-mw">
-                                {more}
-                                {dropdown}
-                              </div>
-                            </div>
-                            <div className="su">Last edited {x.updated}</div>
-                            <div className="tl-meta">{custom(x)}</div>
-                          </div>
-                        </div>
-                      )
-                    return (
-                      <div key={x.id} className={'tcard tl-card' + (i === hover ? ' on' : '') + (open ? ' open' : '') + (foot ? ' ft' : '') + (foot && x.id === sel ? ' picked' : '')} onMouseEnter={() => setHover(i)}>
-                        {/* the whole card opens the template (footer variant: selects it; double click opens); ⋯ sits above that hit area */}
-                        {foot ? (
-                          <button className="tl-hit" onClick={() => setSel(x.id)} onDoubleClick={() => openEdit(x.id)} onFocus={() => setHover(i)} aria-pressed={x.id === sel} aria-label={'Select ' + x.name} />
-                        ) : (
-                          <button className="tl-hit" onClick={() => openEdit(x.id)} onFocus={() => setHover(i)} aria-label={'Edit ' + x.name} />
-                        )}
-                        <div className="tl-main">
-                          <div className="nm idea-nm">{x.name}</div>
-                          <div className="su">Last edited {x.updated}</div>
-                          <div className="tl-meta">{custom(x)}</div>
-                        </div>
-                        {x.draft ? <span className="bd dr">Draft</span> : x.isDef && <span className="bd">Default</span>}
-                        {!foot && more}
-                        {dropdown}
-                      </div>
-                    )
-                  })}
+                              <span className="tt-mw">
+                                <button className="tl-more" aria-label={'More actions for ' + x.name} aria-haspopup="menu" aria-expanded={open} onClick={() => setMenu(open ? null : x.id)}>
+                                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></svg>
+                                </button>
+                                {open && (
+                                  <div className="tl-menu" role="menu">
+                                    <button role="menuitem" onClick={act((y) => openEdit(y.id))}>Edit</button>
+                                    {!x.isDef && !x.draft && <button role="menuitem" onClick={act(setDefault)}>Set as default</button>}
+                                    <button role="menuitem" onClick={act(duplicate)}>Duplicate</button>
+                                    <button role="menuitem" className="del" onClick={act(remove)} disabled={templates.length < 2}>
+                                      Delete
+                                    </button>
+                                  </div>
+                                )}
+                              </span>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               ) : (
               <div className="i3-card i3-list">

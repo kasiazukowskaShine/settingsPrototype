@@ -65,9 +65,9 @@ export default function Paper({ s, brand }) {
     L.push(['Subtotal', fmt(1500)])
     L.push(['Discount', pct ? '− 10,00 % · ' + fmt(disc) : '− ' + fmt(disc)])
   }
-  if (c.totalEx) L.push(['Total HT', fmt(ht), !c.totalInc])
+  if (c.totalEx) L.push(['Total excl. VAT', fmt(ht), !c.totalInc])
   if (c.totalEx && c.totalInc) L.push(['VAT 20,00 %', fmt(vat)])
-  if (c.totalInc) L.push(['Total TTC', fmt(ttc), true])
+  if (c.totalInc) L.push(['Total incl. VAT', fmt(ttc), true])
 
   const refs = []
   if (s.refs.po) refs.push('PO number: PO-2291')

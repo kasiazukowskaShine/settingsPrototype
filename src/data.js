@@ -1,5 +1,5 @@
-export const MSG = 'Nous vous remercions de votre confiance. Veuillez trouver ci-dessous le détail de nos prestations.'
-export const FOOT = "Veuillez noter que la date d'échéance ne peut être modifiée."
+export const MSG = 'Thank you for your trust. Please find the details of our services below.'
+export const FOOT = 'Please note that the due date cannot be changed.'
 export const SK = ['cols', 'refs', 'discLevel', 'discType', 'message', 'footer', 'tcOn', 'tc']
 export const TYL = { general: 'General', inv: 'Invoice', quo: 'Quote' }
 

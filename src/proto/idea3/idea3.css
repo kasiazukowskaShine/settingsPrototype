@@ -187,3 +187,32 @@
 .tl .chip{height:22px;padding:0 6px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--fg);font-size:12px;border-radius:6px}
 .tl .tl-card>.bd{position:relative;flex:none;margin:0;pointer-events:none;border:1px solid color-mix(in srgb,var(--accent-fg) 25%,transparent)}
 .tg-info .su{margin-top:0}
+
+/* V3 templates overview (Figma 974-47357): intro line, then a table with title, language, type, badge and ⋯ */
+.tt-wrap{padding:0 0 32px}
+.tt-intro{margin:0 0 24px;max-width:480px;color:var(--fg-2);font-size:14px;line-height:20px}
+.tt{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;line-height:20px}
+.tt th{height:40px;padding:0 16px;text-align:left;font-weight:500;color:var(--fg);background:var(--bg-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tt th:first-child{border-left:1px solid var(--line);border-radius:12px 0 0 0}
+.tt th:last-child{border-right:1px solid var(--line);border-radius:0 12px 0 0;width:1%}
+.tt tbody tr{position:relative;transition:background .15s}
+.tt tbody tr:hover{background:var(--bg-2)}
+.tt td{height:56px;padding:0 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tt td:first-child{border-left:1px solid var(--line)}
+.tt td:last-child{border-right:1px solid var(--line)}
+.tt tbody tr:last-child td:first-child{border-radius:0 0 0 12px}
+.tt tbody tr:last-child td:last-child{border-radius:0 0 12px 0}
+.tt .nm{font-weight:500}
+.tt-lang{display:inline-flex;align-items:center;gap:8px}
+.tt-lang .flag svg{width:20px;height:14px;display:block;border-radius:2px}
+.tt-types{display:inline-flex;gap:6px}
+.tt .chip{height:22px;padding:0 8px;border:1px solid var(--line-2);background:var(--bg);color:var(--fg);font-size:12px}
+.tt-end{text-align:right}
+.tt-end>*{vertical-align:middle}
+.tt .bd{display:inline-block;font-size:12px;font-weight:500;padding:2px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent-fg);border:1px solid color-mix(in srgb,var(--accent-fg) 25%,transparent);margin-right:8px}
+.tt .bd.dr{background:var(--bg-3);color:var(--fg-2);border-color:var(--line-2)}
+.tt-mw{position:relative;display:inline-block;z-index:1}
+.tt .tl-more{position:static;transform:none}
+.tt .tl-menu{right:0;top:calc(100% + 4px);z-index:3;text-align:left}
+.tt tr.open{z-index:2}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}

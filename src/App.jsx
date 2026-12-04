@@ -8,7 +8,6 @@ import PurchaseCreate from './purchase/PurchaseCreate.jsx'
 // PROTO:idea start
 import IdeaOne from './proto/idea1/IdeaOne.jsx'
 import IdeaThree from './proto/idea3/IdeaThree.jsx'
-import ProtoMenu from './proto/ProtoMenu.jsx'
 import { PROTO, useLayout, useVariant } from './proto/store.js'
 // PROTO:idea end
 export default function App() {
@@ -19,7 +18,7 @@ export default function App() {
   const [view, setView] = useState(null)
   const [buying, setBuying] = useState(false)
   const [purchases, setPurchases] = useState([])
-  const [templates, setTemplates] = useState(() => [newTpl('Default template', true)])
+  const [templates, setTemplates] = useState(() => [newTpl('Standard', true)])
   const [toastMsg, setToastMsg] = useState('')
   const [toastOn, setToastOn] = useState(false)
   const timer = useRef()
@@ -71,9 +70,6 @@ export default function App() {
         {open && (!PROTO || L.settings === 'modal') && <SettingsModal sheet={PROTO && L.sheet} templates={templates} setTemplates={setTemplates} toast={toast} onClose={() => setOpen(false)} />}
         {/* PROTO:idea end */}
       </div>
-      {/* PROTO:idea start */}
-      {PROTO && <ProtoMenu />}
-      {/* PROTO:idea end */}
       <div className={'toast' + (toastOn ? ' on' : '')} role="status" aria-live="polite">
         {toastMsg}
       </div>

@@ -5,6 +5,7 @@ import { ICONS } from '../../Icon.jsx'
 import { SK, clone, newTpl, setP } from '../../data.js'
 import { BrandingForm, BrandPreview, savedBranding } from './BrandingPage.jsx'
 import { TemplatePreview } from './Layouts.jsx'
+import { EmailForm, EmailPreview, defaultEmail } from './Email.jsx'
 import './wizard.css'
 
 /**
@@ -20,7 +21,6 @@ const STEPS = [
   ['inv', 'Invoice'],
   ['quo', 'Quote'],
   ['brand', 'Branding'],
-  ['pay', 'Payments and reminders'],
 ]
 const PICKS = STEPS.slice(1)
 const TOTALS = ['Total', 'Excluding VAT only', 'Including VAT only']
@@ -31,9 +31,9 @@ const CHECK = (
   </svg>
 )
 
-const NONE = { inv: false, quo: false, brand: false, pay: false }
+const NONE = { inv: false, quo: false, brand: false }
 // which step a field belongs to; editing a field on a step that wasn't picked picks it
-const SECTION = (path) => (path.startsWith('inv.') ? 'inv' : path.startsWith('quo.') ? 'quo' : path === 'presets.terms' || path.startsWith('remind.') ? 'pay' : null)
+const SECTION = (path) => (path.startsWith('inv.') ? 'inv' : path.startsWith('quo.') ? 'quo' : null)
 // number of settings that differ between two values (leaf by leaf)
 const diff = (a, b) =>
   a && b && typeof a === 'object' && typeof b === 'object'
@@ -41,7 +41,7 @@ const diff = (a, b) =>
     : JSON.stringify(a) === JSON.stringify(b) ? 0 : 1
 // the Totals select drives two flags; count it as one setting
 const invNorm = (x) => ({ ...x, cols: { ...x.cols, totalEx: undefined, totalInc: undefined, totals: x.cols.totalEx + '/' + x.cols.totalInc } })
-const ALL = { inv: true, quo: true, brand: true, pay: true }
+const ALL = { inv: true, quo: true, brand: true }
 // the "Use invoice settings" switch isn't a setting change by itself: while it's on, the quote's own fields don't count
 const quoNorm = (q, b) => invNorm({ ...q, ...(q.same ? Object.fromEntries(SK.map((k) => [k, b[k]])) : {}), same: undefined })
 const Count = ({ n, max }) => <div className={'cnt' + (n >= max ? ' max' : '')}>{String(n).padStart(2, '0')}/{max}</div>
@@ -56,6 +56,7 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
   const [step, setStep] = useState(edit ? start : 'pick') // 'pick' = the customise screen before the step list
   const [seen, setSeen] = useState(() => new Set()) // create: steps already filled in get a check
   const [err, setErr] = useState(false)
+  const [view, setView] = useState({ inv: 'data', quo: 'data' }) // Invoice and Quote steps: the document fields or its email
   const nameRef = useRef(null)
   const bodyRef = useRef(null)
   const id = useId()
@@ -86,11 +87,11 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
   const next = step === 'pick' ? 'general' : order.slice(idx + 1).find(isOn)
   const prev = idx > 0 ? order.slice(0, idx).reverse().find(isOn) : undefined
   const done = (k) => k !== step && (!isOn(k) || (!edit && seen.has(k)))
+  const baseFor = (k) => base[k]
   const changes = {
-    inv: diff(invNorm(d.inv), invNorm(base.inv)),
-    quo: diff(quoNorm(d.quo, base.quo), quoNorm(base.quo, base.quo)),
+    inv: diff(invNorm(d.inv), invNorm(baseFor('inv'))),
+    quo: diff(quoNorm(d.quo, base.quo), quoNorm(baseFor('quo'), base.quo)),
     brand: diff(d.brand, base.brand),
-    pay: diff(d.presets.terms, base.presets.terms) + diff(d.remind, base.remind),
   }
   const sub = (k) => {
     if (k === 'general') return null
@@ -228,6 +229,17 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
     </div>
   )
 
+  const seg = (k) => (
+    <div className="bp-tabs" role="tablist" aria-label={(k === 'inv' ? 'Invoice' : 'Quote') + ' settings'}>
+      {[['data', k === 'inv' ? 'Invoice' : 'Quote'], ['msg', 'Email']].map(([v, l]) => (
+        <button key={v} role="tab" aria-selected={view[k] === v} className={view[k] === v ? 'on' : undefined} onClick={() => setView((x) => ({ ...x, [k]: v }))}>
+          {l}
+        </button>
+      ))}
+    </div>
+  )
+  const emailForm = (k) => <EmailForm key={k} kind={k} email={d[k].email} onChange={(v) => set(k + '.email', v)} />
+
   const pages = {
     general: (
       <>
@@ -275,8 +287,14 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
         <div className="wz-docs">{PICKS.map(card)}</div>
       </div>
     ),
-    inv: (
+    inv: view.inv === 'msg' ? (
       <>
+        {seg('inv')}
+        {emailForm('inv')}
+      </>
+    ) : (
+      <>
+        {seg('inv')}
         {titleField('inv')}
         {docFields('inv')}
         <div className="wz-f">
@@ -285,8 +303,14 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
         </div>
       </>
     ),
-    quo: (
+    quo: view.quo === 'msg' ? (
       <>
+        {seg('quo')}
+        {emailForm('quo')}
+      </>
+    ) : (
+      <>
+        {seg('quo')}
         {titleField('quo')}
         <div className="wz-f">
           <span className="fl">Default quote validity</span>
@@ -320,24 +344,6 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
     ),
     // same controls as settings › Branding, scoped to this template
     brand: <BrandingForm b={d.brand} setB={(fn) => (pick.brand || setPick((p) => ({ ...p, brand: true })), setD((x) => ({ ...x, brand: typeof fn === 'function' ? fn(x.brand) : fn })))} />,
-    pay: (
-      <>
-        <div className="wz-f">
-          <label className="fl" htmlFor={id + 'pt'}>Payment terms</label>
-          <select className="sel" id={id + 'pt'} value={d.presets.terms} onChange={(e) => set('presets.terms', e.target.value)}>
-            {PAYMENT_TERMS.map((o) => <option key={o}>{o}</option>)}
-          </select>
-        </div>
-        <div className="wz-f">
-          <span className="fl">Reminders</span>
-          <div className="wz-list">
-            {tog('Before the due date', 'remind.before', d.remind.before)}
-            {tog('On the due date', 'remind.on', d.remind.on)}
-            {tog('7 days after the due date', 'remind.after', d.remind.after)}
-          </div>
-        </div>
-      </>
-    ),
   }
 
   return (
@@ -368,12 +374,14 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
           </button>
         </header>
         <div className="wz-body">
-          <div className="wz-form" ref={bodyRef} key={step}>
+          <div className="wz-form" ref={bodyRef} key={step + (view[step] || '')}>
             {pages[step]}
           </div>
           <aside className="i3-pv" aria-label="Preview">
             {step === 'brand' ? (
               <BrandPreview b={d.brand} />
+            ) : (step === 'inv' || step === 'quo') && view[step] === 'msg' ? (
+              <EmailPreview kind={step} email={d[step].email} accent={(pick.brand ? d.brand : savedBranding()).main} />
             ) : (
               <TemplatePreview t={d} kind={pv} brand={pick.brand ? d.brand : savedBranding()} />
             )}
@@ -407,6 +415,10 @@ export function wizardDraft(t) {
     remind: t.remind ? clone(t.remind) : { before: true, on: true, after: false },
     // "Use invoice settings" is on by default; a quote that follows the invoice gets the invoice's values, so
     // switching it off starts from them
-    quo: t.quo.same ? { ...clone(t.quo), ...Object.fromEntries(SK.map((k) => [k, clone(t.inv[k])])) } : clone(t.quo),
+    quo: {
+      ...(t.quo.same ? { ...clone(t.quo), ...Object.fromEntries(SK.map((k) => [k, clone(t.inv[k])])) } : clone(t.quo)),
+      email: t.quo.email ? clone(t.quo.email) : defaultEmail('quo'),
+    },
+    inv: { ...clone(t.inv), email: t.inv.email ? clone(t.inv.email) : defaultEmail('inv') },
   }
 }
