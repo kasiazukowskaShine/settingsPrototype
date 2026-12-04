@@ -66,9 +66,9 @@ export const LANGUAGES = [
   { value: 'Italian', flag: 'it' },
 ]
 export const CURRENCIES = [
-  { value: 'EUR', flag: 'fr' },
-  { value: 'USD', flag: 'us' },
-  { value: 'GBP', flag: 'gb' },
+  { value: 'EUR' },
+  { value: 'USD' },
+  { value: 'GBP' },
 ]
 
 /** Select with a flag beside each option, which a native <select> can't render. */
@@ -119,14 +119,14 @@ export function FlagSelect({ value, opts, onChange, labelledBy }) {
   return (
     <div className="fsel" ref={root} onKeyDown={onKeyDown}>
       <button type="button" className="sel fsel-btn" aria-haspopup="listbox" aria-expanded={open} aria-labelledby={labelledBy} onClick={() => { setAct(idx); setOpen(!open) }}>
-        <Flag code={cur.flag} />
+        {cur.flag && <Flag code={cur.flag} />}
         {cur.value}
       </button>
       {open && (
         <div className="fsel-menu" role="listbox" id={listId}>
           {opts.map((o, i) => (
             <div key={o.value} role="option" aria-selected={o.value === value} className={'fsel-opt' + (i === act ? ' on' : '')} onMouseMove={() => setAct(i)} onClick={() => choose(o)}>
-              <Flag code={o.flag} />
+              {o.flag && <Flag code={o.flag} />}
               {o.value}
             </div>
           ))}
