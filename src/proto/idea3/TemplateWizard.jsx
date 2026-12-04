@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Sw } from '../../TemplateEditor.jsx'
 import { CURRENCIES, FlagSelect, ITEM_TYPES, LANGUAGES, PAYMENT_TERMS } from '../../GeneralPresets.jsx'
 import { ICONS } from '../../Icon.jsx'
-import { clone, newTpl, setP } from '../../data.js'
+import { SK, clone, newTpl, setP } from '../../data.js'
 import { BrandingForm, BrandPreview, savedBranding } from './BrandingPage.jsx'
 import { TemplatePreview } from './Layouts.jsx'
 import './wizard.css'
@@ -42,6 +42,9 @@ const diff = (a, b) =>
 // the Totals select drives two flags; count it as one setting
 const invNorm = (x) => ({ ...x, cols: { ...x.cols, totalEx: undefined, totalInc: undefined, totals: x.cols.totalEx + '/' + x.cols.totalInc } })
 const ALL = { inv: true, quo: true, brand: true, pay: true }
+// the "Use invoice settings" switch isn't a setting change by itself: while it's on, the quote's own fields don't count
+const quoNorm = (q, b) => invNorm({ ...q, ...(q.same ? Object.fromEntries(SK.map((k) => [k, b[k]])) : {}), same: undefined })
+const Count = ({ n, max }) => <div className={'cnt' + (n >= max ? ' max' : '')}>{String(n).padStart(2, '0')}/{max}</div>
 
 export default function TemplateWizard({ draft: initial, mode = 'create', start = 'general', onSave, onClose, onDirty }) {
   const edit = mode === 'edit'
@@ -85,7 +88,7 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
   const done = (k) => k !== step && (!isOn(k) || (!edit && seen.has(k)))
   const changes = {
     inv: diff(invNorm(d.inv), invNorm(base.inv)),
-    quo: diff(d.quo, base.quo),
+    quo: diff(quoNorm(d.quo, base.quo), quoNorm(base.quo, base.quo)),
     brand: diff(d.brand, base.brand),
     pay: diff(d.presets.terms, base.presets.terms) + diff(d.remind, base.remind),
   }
@@ -122,11 +125,10 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
   const back = () => (prev ? go(prev) : step === 'general' ? go('pick') : onClose())
 
   const pv = step === 'quo' ? 'quo' : 'inv'
-  const cols = d.inv.cols
-  const totals = cols.totalEx && cols.totalInc ? TOTALS[0] : cols.totalEx ? TOTALS[1] : TOTALS[2]
-  const setTotals = (v) => {
-    set('inv.cols.totalEx', v !== TOTALS[2])
-    set('inv.cols.totalInc', v !== TOTALS[1])
+  const totalsOf = (c) => (c.totalEx && c.totalInc ? TOTALS[0] : c.totalEx ? TOTALS[1] : TOTALS[2])
+  const setTotals = (k, v) => {
+    set(k + '.cols.totalEx', v !== TOTALS[2])
+    set(k + '.cols.totalInc', v !== TOTALS[1])
   }
   const tog = (label, path, v) => (
     <div className="trow" key={path}>
@@ -140,6 +142,90 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
       <span className="wz-box" aria-hidden="true">{pick[k] && CHECK}</span>
       <span className="wz-doc-l">{label}</span>
     </label>
+  )
+
+  // Invoice and quote steps share these fields (from the settings design); each document keeps its own values
+  const docFields = (k) => {
+    const x = d[k]
+    const c = x.cols
+    const other = k === 'inv' ? 'quo' : 'inv'
+    return (
+      <>
+        <div className="wz-f">
+          <span className="fl">Item columns</span>
+          <div className="wz-list">
+            {tog('Date', k + '.cols.date', c.date)}
+            {tog('Quantity', k + '.cols.qty', c.qty)}
+            {tog('Unit', k + '.cols.unit', c.unit)}
+            {tog('Unit price', k + '.cols.price', c.price)}
+            {tog('VAT', k + '.cols.vat', c.vat)}
+          </div>
+        </div>
+        <div className="wz-f">
+          <label className="fl" htmlFor={id + k + 'to'}>Totals</label>
+          <select className="sel" id={id + k + 'to'} value={totalsOf(c)} onChange={(e) => setTotals(k, e.target.value)}>
+            {TOTALS.map((o) => <option key={o}>{o}</option>)}
+          </select>
+        </div>
+        <div className="wz-f">
+          <span className="fl">Reference fields</span>
+          <div className="wz-list">
+            {tog('Buyer’s PO number', k + '.refs.po', x.refs.po)}
+            {tog('Buyer’s reference number', k + '.refs.ref', x.refs.ref)}
+            {tog('Customer ID', k + '.refs.cust', x.refs.cust)}
+          </div>
+        </div>
+        <div className="wz-f">
+          <span className="fl" id={id + k + 'di'}>Discounts</span>
+          <div className="wz-two">
+            <select className="sel" aria-labelledby={id + k + 'di'} value={x.discLevel} onChange={(e) => set(k + '.discLevel', e.target.value)}>
+              {['None', 'Per line', 'On total'].map((o) => <option key={o}>{o}</option>)}
+            </select>
+            <select className="sel" aria-label="Discount type" disabled={x.discLevel === 'None'} value={x.discType} onChange={(e) => set(k + '.discType', e.target.value)}>
+              {['Percentage (%)', 'Amount (€)'].map((o) => <option key={o}>{o}</option>)}
+            </select>
+          </div>
+        </div>
+        <div className="wz-f">
+          <label className="fl" htmlFor={id + k + 'm'}>Default message</label>
+          <textarea className="ta" id={id + k + 'm'} rows={2} maxLength={1024} value={x.message} onChange={(e) => set(k + '.message', e.target.value)} />
+          <Count n={x.message.length} max={1024} />
+        </div>
+        <div className="wz-f">
+          <label className="fl" htmlFor={id + k + 'f'}>Footer note</label>
+          <textarea className="ta" id={id + k + 'f'} rows={2} maxLength={250} value={x.footer} onChange={(e) => set(k + '.footer', e.target.value)} />
+          <Count n={x.footer.length} max={250} />
+        </div>
+        <div className="wz-f">
+          <span className="fl">Terms and conditions</span>
+          <div className="wz-list wz-box2">
+            <div className="trow">
+              <span>Show T&amp;C</span>
+              <div className="wz-rt">
+                {d[other].tc.trim() && x.tc !== d[other].tc && (
+                  <button className="btn sm" onClick={() => (set(k + '.tc', d[other].tc), set(k + '.tcOn', true))}>
+                    Insert from {k === 'inv' ? 'quotes' : 'invoices'}
+                  </button>
+                )}
+                <Sw checked={x.tcOn} onChange={(v) => set(k + '.tcOn', v)} />
+              </div>
+            </div>
+            {x.tcOn && (
+              <>
+                <textarea className="ta" rows={2} maxLength={250} placeholder="Type T&C here…" aria-label="Terms and conditions" value={x.tc} onChange={(e) => set(k + '.tc', e.target.value)} />
+                <Count n={x.tc.length} max={250} />
+              </>
+            )}
+          </div>
+        </div>
+      </>
+    )
+  }
+  const titleField = (k) => (
+    <div className="wz-f">
+      <label className="fl" htmlFor={id + k + 't'}>Document title</label>
+      <input className="inp" id={id + k + 't'} value={d[k].title} maxLength={40} onChange={(e) => set(k + '.title', e.target.value)} />
+    </div>
   )
 
   const pages = {
@@ -191,54 +277,46 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
     ),
     inv: (
       <>
+        {titleField('inv')}
+        {docFields('inv')}
         <div className="wz-f">
-          <label className="fl" htmlFor={id + 't'}>Document title</label>
-          <input className="inp" id={id + 't'} value={d.inv.title} maxLength={40} onChange={(e) => set('inv.title', e.target.value)} />
-        </div>
-        <div className="wz-f">
-          <span className="fl">Item columns</span>
-          <div className="wz-list">
-            {tog('Date', 'inv.cols.date', cols.date)}
-            {tog('Quantity', 'inv.cols.qty', cols.qty)}
-            {tog('Unit', 'inv.cols.unit', cols.unit)}
-            {tog('Unit price', 'inv.cols.price', cols.price)}
-            {tog('VAT', 'inv.cols.vat', cols.vat)}
-          </div>
-        </div>
-        <div className="wz-f">
-          <label className="fl" htmlFor={id + 'to'}>Totals</label>
-          <select className="sel" id={id + 'to'} value={totals} onChange={(e) => setTotals(e.target.value)}>
-            {TOTALS.map((o) => <option key={o}>{o}</option>)}
-          </select>
-        </div>
-        <div className="wz-f">
-          <span className="fl">Reference fields</span>
-          <div className="wz-list">
-            {tog('Buyer’s PO number', 'inv.refs.po', d.inv.refs.po)}
-            {tog('Buyer’s reference number', 'inv.refs.ref', d.inv.refs.ref)}
-            {tog('Customer ID', 'inv.refs.cust', d.inv.refs.cust)}
-          </div>
+          <span className="fl">Before invoice approval</span>
+          <div className="wz-list">{tog('Show message “Review before approving”', 'inv.approval', d.inv.approval)}</div>
         </div>
       </>
     ),
     quo: (
-      <div className="wz-rows">
-        <label htmlFor={id + 'qt'}>Title</label>
-        <input className="inp" id={id + 'qt'} value={d.quo.title} maxLength={40} onChange={(e) => set('quo.title', e.target.value)} />
-        <span>Default quote validity</span>
-        <div>
-          <Sw checked={d.quo.validOn} onChange={(v) => set('quo.validOn', v)} />
-          {d.quo.validOn && (
-            <select className="sel" aria-label="Quote validity" value={d.quo.valid} onChange={(e) => set('quo.valid', e.target.value)}>
-              {['14 days', '30 days', '60 days'].map((o) => <option key={o}>{o}</option>)}
+      <>
+        {titleField('quo')}
+        <div className="wz-f">
+          <span className="fl">Default quote validity</span>
+          <div className="wz-list wz-box2">
+            {tog('Show validity date to customer', 'quo.validOn', d.quo.validOn)}
+            <select className="sel" aria-label="Quote validity" disabled={!d.quo.validOn} value={d.quo.valid} onChange={(e) => set('quo.valid', e.target.value)}>
+              {['14 days', '30 days', '60 days', '90 days'].map((o) => <option key={o}>{o}</option>)}
             </select>
-          )}
+          </div>
         </div>
-        <span>Use the same defaults as for the invoice</span>
-        <div>
-          <Sw checked={d.quo.same} onChange={(v) => set('quo.same', v)} />
+        <div className="wz-f">
+          <div className="wz-list wz-box2">
+            <div className="trow">
+              <span className="wz-l">
+                Use invoice settings
+                <small>Columns, totals, references, discounts, messages and T&amp;C follow the invoice</small>
+              </span>
+              <Sw
+                checked={d.quo.same}
+                onChange={(v) => {
+                  set('quo.same', v)
+                  // switching off starts from the invoice as it is now, edits on the Invoice step included
+                  if (!v) SK.forEach((k) => setPatch('quo.' + k, clone(d.inv[k])))
+                }}
+              />
+            </div>
+          </div>
         </div>
-      </div>
+        {!d.quo.same && docFields('quo')}
+      </>
     ),
     // same controls as settings › Branding, scoped to this template
     brand: <BrandingForm b={d.brand} setB={(fn) => (pick.brand || setPick((p) => ({ ...p, brand: true })), setD((x) => ({ ...x, brand: typeof fn === 'function' ? fn(x.brand) : fn })))} />,
@@ -327,5 +405,8 @@ export function wizardDraft(t) {
     ...clone(t),
     brand: clone(t.brand?.layout ? t.brand : savedBranding()), // new templates start from the company branding
     remind: t.remind ? clone(t.remind) : { before: true, on: true, after: false },
+    // "Use invoice settings" is on by default; a quote that follows the invoice gets the invoice's values, so
+    // switching it off starts from them
+    quo: t.quo.same ? { ...clone(t.quo), ...Object.fromEntries(SK.map((k) => [k, clone(t.inv[k])])) } : clone(t.quo),
   }
 }

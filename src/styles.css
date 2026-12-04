@@ -371,3 +371,12 @@ table.tb{width:100%;border-collapse:collapse;min-width:760px}
   .modal.sheet .lview.nox .lv-pv .pw{width:min(100%,560px,calc((100dvh - 16px - 80px) * .7071))}
 }
 @media (max-width:900px){.lview.nox .lv-head{padding-right:0}}
+
+/* Scrollbars stay hidden until you scroll: main.jsx flags the scrolling element with .is-scrolling for a moment */
+::-webkit-scrollbar{width:10px;height:10px;background:transparent}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background-color:transparent;border:3px solid transparent;border-radius:10px;background-clip:padding-box}
+.is-scrolling::-webkit-scrollbar-thumb{background-color:rgba(0,0,0,.28)}
+.is-scrolling::-webkit-scrollbar-thumb:hover{background-color:rgba(0,0,0,.42)}
+:root[data-theme="dark"] .is-scrolling::-webkit-scrollbar-thumb{background-color:rgba(255,255,255,.28)}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:transparent transparent}.is-scrolling{scrollbar-color:rgba(0,0,0,.28) transparent}}
