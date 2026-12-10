@@ -13,7 +13,7 @@ import { PROTO, useLayout, useVariant } from './proto/store.js'
 export default function App() {
   const L = useLayout() // PROTO:idea
   const pvSide = useVariant('p') // PROTO:idea
-  const [open, setOpen] = useState(true) // opens straight into settings (Maze test start)
+  const [open, setOpen] = useState(false) // settings modal hidden by default
   const [creating, setCreating] = useState(false)
   const [view, setView] = useState(null)
   const [buying, setBuying] = useState(false)

@@ -281,7 +281,7 @@ export default function TemplateWizard({ draft: initial, mode = 'create', start 
     pick: (
       <div className="wz-pick">
         <div className="wz-q">
-          <b>What should this template change?</b>
+          <b>Which settings do you want to customise?</b>
           <span>Anything you don’t pick keeps your default settings.</span>
         </div>
         <div className="wz-docs">{PICKS.map(card)}</div>
