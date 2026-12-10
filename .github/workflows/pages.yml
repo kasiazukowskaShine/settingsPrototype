@@ -7,10 +7,11 @@ name: Deploy prototype to GitHub Pages
 #   layout-v3  -> https://<user>.github.io/<repo>/layout-v3/
 #   test-A     -> https://<user>.github.io/<repo>/test-A/
 #   test-B     -> https://<user>.github.io/<repo>/test-B/
+#   templatesTest -> https://<user>.github.io/<repo>/templatesTest/
 # Keep this file the same on every branch listed below: a push publishes the whole site from that branch's copy.
 on:
   push:
-    branches: [main, layout-v2, layout-v2-previewright, layout-v3, test-A, test-B]
+    branches: [main, layout-v2, layout-v2-previewright, layout-v3, test-A, test-B, templatesTest]
   workflow_dispatch:
 
 permissions:
@@ -50,6 +51,10 @@ jobs:
         with:
           ref: test-B
           path: tb-src
+      - uses: actions/checkout@v4
+        with:
+          ref: templatesTest
+          path: tt-src
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -83,6 +88,11 @@ jobs:
         run: npm ci && npm run build
         env:
           VITE_PROTO: '1'
+      - name: Build templatesTest
+        working-directory: tt-src
+        run: npm ci && npm run build
+        env:
+          VITE_PROTO: '1'
       - name: Assemble site
         run: |
           mkdir site
@@ -97,6 +107,8 @@ jobs:
           cp -r ta-src/dist/. site/test-A/
           mkdir site/test-B
           cp -r tb-src/dist/. site/test-B/
+          mkdir site/templatesTest
+          cp -r tt-src/dist/. site/templatesTest/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
