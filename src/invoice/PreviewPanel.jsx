@@ -4,7 +4,7 @@ import Icon, { ICONS } from '../Icon.jsx'
 const ZOOMS = [50, 75, 100, 125, 150]
 export const TEMPLATES = ['Services by the hour', 'Standard', 'Products']
 
-/** Grey preview panel: the sheet (children) centred, with template, page and zoom controls along the bottom. */
+/** Grey preview panel: the sheet (children) centred, with page and zoom controls along the bottom (and a template select when onTemplate is given). */
 export default function PreviewPanel({ children, template, onTemplate }) {
   const [zoom, setZoom] = useState(100)
   const step = (dir) => setZoom((z) => ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, ZOOMS.indexOf(z) + dir))])
@@ -16,6 +16,7 @@ export default function PreviewPanel({ children, template, onTemplate }) {
         </div>
       </div>
       <div className="ed-pvbar">
+        {onTemplate && (
         <div className="ed-tplrow">
           <span>Template</span>
           <label className="ed-tpl">
@@ -27,6 +28,7 @@ export default function PreviewPanel({ children, template, onTemplate }) {
             {ICONS.chevDown('ch')}
           </label>
         </div>
+        )}
         <div className="ed-ctl">
           <button className="ed-ib" disabled aria-label="Previous page">
             {ICONS.chevDown('up')}

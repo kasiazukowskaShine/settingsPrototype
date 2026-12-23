@@ -41,7 +41,6 @@ const FROM = [
 /** Invoice page after finalising (or opening one from the list). Layout follows the selected variant; the state changes what the page shows. */
 export default function InvoiceView({ L, inv, toast, onClose, onSettings, paused, enter }) {
   const [st, setSt] = useState(inv.state)
-  const [tpl, setTpl] = useState('Services by the hour')
   const [morph] = useState(() => enter && !matchMedia('(prefers-reduced-motion: reduce)').matches)
   const na = () => toast('Not part of this prototype')
   const label = inv.no === '—' ? STATES[st].title : `${STATES[st].title} - ${inv.no}`
@@ -141,7 +140,7 @@ export default function InvoiceView({ L, inv, toast, onClose, onSettings, paused
             <div className="ed-r">{actions}</div>
           </header>
           <div className="ed-body">
-            <PreviewPanel template={tpl} onTemplate={setTpl}>{preview}</PreviewPanel>
+            <PreviewPanel>{preview}</PreviewPanel>
             <section className="ed-left">
               <div className="ed-form vw-form">{body}</div>
             </section>
