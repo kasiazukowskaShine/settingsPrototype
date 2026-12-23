@@ -6,6 +6,7 @@ import { eff, newTpl } from '../data.js'
 import '../proto/idea3/idea3.css'
 import './invoice.css'
 import Morph from './Morph.jsx'
+import PreviewPanel from './PreviewPanel.jsx'
 import { GEAR } from './InvoiceCreate.jsx'
 
 const PV = eff(newTpl('Default template', true), 'inv')
@@ -29,18 +30,18 @@ const HISTORY = {
   cancelled: [['Invoice cancelled', '25/11/2026 · 11:02'], ['Invoice created', '23/11/2026 · 14:52']],
 }
 
-const SHARE = <Icon d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5" />
 const DOTS = <Icon d="M5 12h.01M12 12h.01M19 12h.01" />
 // What the create screen's actions looked like, so the buttons can morph from them after finalising.
 const FROM = [
   <Icon key="g"><circle cx="12" cy="12" r="3" /><path d={GEAR} /></Icon>,
-  'Save as Draft',
-  <>Finalise{ICONS.chevDown('ch')}</>,
+  'Save as draft',
+  'Create',
 ]
 
 /** Invoice page after finalising (or opening one from the list). Layout follows the selected variant; the state changes what the page shows. */
-export default function InvoiceView({ L, inv, toast, onClose, enter }) {
+export default function InvoiceView({ L, inv, toast, onClose, onSettings, paused, enter }) {
   const [st, setSt] = useState(inv.state)
+  const [tpl, setTpl] = useState('Services by the hour')
   const [morph] = useState(() => enter && !matchMedia('(prefers-reduced-motion: reduce)').matches)
   const na = () => toast('Not part of this prototype')
   const label = inv.no === '—' ? STATES[st].title : `${STATES[st].title} - ${inv.no}`
@@ -48,27 +49,33 @@ export default function InvoiceView({ L, inv, toast, onClose, enter }) {
   const settled = st === 'paid' || credit
   const gross = inv.amount
 
+  const pay = () => { setSt('paid'); toast('Payment registered') }
+  const send = ['Send', na, false]
+  // header buttons: [settings] [secondary] [primary] [more]
   const act = {
-    draft: [['Edit', na], ['Finalise', () => { setSt('unpaid'); toast('Invoice finalised') }, true]],
-    unpaid: [['Share', na, false, SHARE], ['Register payment', () => { setSt('paid'); toast('Payment registered') }, true]],
-    overdue: [['Share', na, false, SHARE], ['Register payment', () => { setSt('paid'); toast('Payment registered') }, true]],
-    paid: [['Share', na, false, SHARE], ['Create credit note', na, true]],
-    credit: [['Share', na, true, SHARE]],
-    cancelled: [['Share', na, false, SHARE], ['Duplicate', na, true]],
+    draft: [['Edit', na], ['Approve', () => { setSt('unpaid'); toast('Invoice approved') }, true]],
+    unpaid: [send, ['Register payment', pay, true]],
+    overdue: [send, ['Register payment', pay, true]],
+    paid: [send, ['Create credit note', na, true]],
+    credit: [send],
+    cancelled: [],
   }[st]
   const actions = (
     <>
-      <Morph className="icon-btn" onClick={na} aria-label="More actions" from={morph && FROM[0]}>{DOTS}</Morph>
-      {act.map(([t, fn, primary, icon], i) => (
-        <Morph key={t} className={'btn' + (primary ? ' dark' : ' wh ic-out')} onClick={fn} from={morph && FROM[i + 1]}>
-          {icon}{t}
+      <Morph className="btn wh ed-pill ed-cog" onClick={onSettings} aria-label="Invoice settings" from={morph && FROM[0]}>
+        <Icon><circle cx="12" cy="12" r="3" /><path d={GEAR} /></Icon>
+      </Morph>
+      {act.map(([t, fn, primary], i) => (
+        <Morph key={t} className={'btn ed-pill' + (primary ? ' dark' : ' ed-fill')} onClick={fn} from={morph && FROM[i + 1]}>
+          {t}
         </Morph>
       ))}
+      <button className="btn wh ed-pill ed-cog" onClick={na} aria-label="More actions">{DOTS}</button>
     </>
   )
 
   const latest = useRef()
-  latest.current = onClose
+  latest.current = () => !paused && onClose()
   useEffect(() => {
     const k = (e) => e.key === 'Escape' && latest.current()
     document.addEventListener('keydown', k)
@@ -80,10 +87,11 @@ export default function InvoiceView({ L, inv, toast, onClose, enter }) {
     <div className="icf">
       <section className="icf-card iv-status">
         <div className="iv-grid">
-          <div>{badge}</div>
-          <div>
-            <small>{credit ? 'Date' : st === 'draft' ? 'Not issued' : 'Due'}</small>
-            <span>{st === 'draft' ? '—' : credit ? inv.date : inv.due}</span>
+          <i className="iv-ico" aria-hidden="true"><Icon d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5" /></i>
+          <div className="iv-id">
+            <h3>{inv.no === '—' ? 'No number yet' : label}</h3>
+            <span>{st === 'draft' ? 'Not issued' : `${credit ? 'Date' : 'Due'} ${credit ? inv.date : inv.due}`}</span>
+            {badge}
           </div>
           <div className="iv-bal">
             <small>{credit ? 'Refund' : 'Balance'}</small>
@@ -124,27 +132,26 @@ export default function InvoiceView({ L, inv, toast, onClose, enter }) {
   return (
     <>
       {L.flow === 'i3' ? (
-        <div className={'i3 full' + (L.fit ? ' fit' : '') + (L.lumen ? ' lm' : '') + (L.viewNav ? ' kn' : '') + (enter ? ' fx-in' : '')} role="dialog" aria-modal="true" aria-label={label}>
-          <aside className="i3-nav" aria-hidden="true" />
-          <div className="i3-main">
-            <header className="i3-head ed">
-              <h2>
-                <button className="back" onClick={onClose} aria-label="Back to invoices">{ICONS.back()}</button>
-                <span className="i3-title">{label}</span>
-              </h2>
-              <div className="i3-acts">{actions}</div>
-            </header>
-            <div className="i3-body">
-              <div className="i3-left">{body}</div>
-              <aside className="i3-pv" aria-label="Preview">{preview}</aside>
+        <div className={'ied vw' + (enter ? ' fx-in' : '')} role="dialog" aria-modal="true" aria-label={label}>
+          <header className="ed-head">
+            <div className="ed-l">
+              <button className="ed-back" onClick={onClose} aria-label="Back to invoices">{ICONS.back()}</button>
+              <h2 className="ed-ttl">{STATES[st].title}</h2>
             </div>
+            <div className="ed-r">{actions}</div>
+          </header>
+          <div className="ed-body">
+            <PreviewPanel template={tpl} onTemplate={setTpl}>{preview}</PreviewPanel>
+            <section className="ed-left">
+              <div className="ed-form vw-form">{body}</div>
+            </section>
           </div>
         </div>
       ) : (
         <div className={'modal focus' + (L.viewNav ? ' kn' : '') + (enter ? ' fx-in' : '')} role="dialog" aria-modal="true" aria-label={label}>
           <aside className="snav" aria-hidden="true" />
           <section className="mcol">
-            <ListLayout title={label} onBack={onClose} backLabel="Back to invoices" preview={preview} footer={actions}>
+            <ListLayout title={STATES[st].title} onBack={onClose} backLabel="Back to invoices" preview={preview} footer={actions}>
               {body}
             </ListLayout>
           </section>

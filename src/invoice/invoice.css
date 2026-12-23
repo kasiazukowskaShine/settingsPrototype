@@ -98,3 +98,18 @@
 .mo{position:relative;overflow:hidden}
 .mo-a{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap}
 .fx-out .i3-acts button,.fx-out .lv-foot button{pointer-events:none}
+
+/* Summary card: document icon, number + due + status, balance */
+.iv-grid{grid-template-columns:auto 1fr auto;align-items:start}
+.iv-ico{width:48px;height:48px;border-radius:12px;background:var(--bg-3);display:grid;place-items:center;flex:none}
+.iv-ico svg{width:20px;height:20px}
+.iv-id{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.iv-id h3{margin:0;white-space:nowrap;font-size:20px;line-height:28px;font-weight:600}
+.iv-id>span:not(.iv-badge){font-size:14px;color:var(--fg-2);font-variant-numeric:tabular-nums}
+.iv-id .iv-badge{height:24px;margin-top:4px}
+.iv-bal small{display:none}
+
+/* coming from the editor: the status card sits where the invoice card was, so it stays put; the rest rises in */
+.vw.fx-in .icf>.icf-card:first-child{animation:none}
+.vw.fx-in .icf>.icf-card:nth-child(2){animation-delay:0s}
+.vw.fx-in .icf>.icf-card:nth-child(3){animation-delay:60ms}

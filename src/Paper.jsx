@@ -7,7 +7,7 @@ const DATA = [
 ]
 
 /** CSS variables for the brand settings (logo, font, color and which parts of the document take the color). */
-function brandVars(b) {
+export function brandVars(b) {
   if (!b) return {}
   const a = b.apply
   return {

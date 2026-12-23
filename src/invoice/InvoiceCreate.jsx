@@ -6,9 +6,13 @@ import { eff, newTpl } from '../data.js'
 import '../proto/idea3/idea3.css'
 import './invoice.css'
 import InvoiceForm, { newInvoice } from './InvoiceForm.jsx'
+import InvoiceEditor from './InvoiceEditor.jsx'
+import { GEAR } from './gear.js'
+import { linesTotal } from './lines.js'
+import { savedBranding } from '../proto/idea3/BrandingPage.jsx'
 
 const PV = eff(newTpl('Default template', true), 'inv')
-export const GEAR = 'M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z'
+export { GEAR }
 
 /**
  * Create invoice, opened from the invoices list. The layout follows the selected variant: an 'i3' flow is the
@@ -18,6 +22,7 @@ export const GEAR = 'M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.
 export default function InvoiceCreate({ L, toast, onClose, onFinalise, onSettings, paused }) {
   const [d, setD] = useState(newInvoice)
   const [orig] = useState(newInvoice)
+  const [brand] = useState(savedBranding) // starts from the company's branding, overridden per invoice
   const [dlg, setDlg] = useState(null)
   const [leaving, setLeaving] = useState(false)
   const [ask, setAsk] = useState(false) // approval step before finalising
@@ -34,9 +39,13 @@ export default function InvoiceCreate({ L, toast, onClose, onFinalise, onSetting
   }
   const approve = () => {
     setAsk(false)
-    const net = d.items.reduce((s, it) => s + it.qty * it.price, 0)
-    const inv = { no: '4', client: d.customer, date: '23/11/2026', due: '23/12/2026', amount: net * 1.21, state: 'unpaid' }
-    // Let the form fade out (.fx-out, 160ms) before the invoice view takes over and fades its overview in.
+    const n = (v) => parseFloat(String(v).replace(',', '.')) || 0
+    // committed lines plus the live one, each with its own VAT rate
+    const amount = linesTotal(d.lines) + d.items.reduce((s, it) => s + it.qty * it.price * (1 + n(it.vat) / 100), 0) + n(d.entry.qty) * n(d.entry.price) * (1 + n(d.entry.vat) / 100)
+    const inv = { no: '4', client: d.customer || '—', date: '23/11/2026', due: '23/12/2026', amount, state: 'unpaid' }
+    // The split editor and the invoice view share one frame (header, preview panel, right column), so the view
+    // takes over in the same commit and only the right-hand cards animate. Other layouts fade out first.
+    if (L.flow === 'i3') return onFinalise(inv)
     setLeaving(true)
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     setTimeout(() => onFinalise(inv), reduce ? 100 : 160)
@@ -67,35 +76,29 @@ export default function InvoiceCreate({ L, toast, onClose, onFinalise, onSetting
         Save as Draft
       </button>
       <button className="btn dark" onClick={() => create(false)}>
-        Finalise{ICONS.chevDown('ch')}
+        Approve{ICONS.chevDown('ch')}
       </button>
     </>
   )
   const form = <InvoiceForm d={d} set={set} toast={toast} />
-  const preview = <Paper s={PV} />
+  // the preview paper understands colour, font and logo; map the branding settings onto it
+  const paperBrand = { font: brand.fonts[0], color: brand.main, logo: brand.logo, apply: { header: true, columnHeaders: true, lines: true, total: true } }
+  const preview = <Paper s={PV} brand={paperBrand} />
 
   return (
     <>
       {L.flow === 'i3' ? (
-        <div className={'i3 full' + (L.fit ? ' fit' : '') + (L.lumen ? ' lm' : '') + (L.keepNav ? ' kn' : '') + (leaving ? ' fx-out' : '')} role="dialog" aria-modal="true" aria-label="Create invoice">
-          <aside className="i3-nav" aria-hidden="true" />
-          <div className="i3-main">
-            <header className="i3-head ed">
-              <h2>
-                <button className="back" onClick={leave} aria-label="Back to invoices">
-                  {ICONS.back()}
-                </button>
-                <span className="i3-title">Create invoice</span>
-              </h2>
-              <div className="i3-acts">{actions}</div>
-            </header>
-            <div className="i3-body">
-              <div className="i3-left">{form}</div>
-              <aside className="i3-pv" aria-label="Preview">
-                {preview}
-              </aside>
-            </div>
-          </div>
+        <div className={leaving ? 'fx-out' : undefined}>
+          <InvoiceEditor
+            d={d}
+            set={set}
+            toast={toast}
+            brand={paperBrand}
+            onBack={leave}
+            onSettings={onSettings}
+            onDraft={() => create(true)}
+            onFinalise={() => create(false)}
+          />
         </div>
       ) : (
         <div className={'modal focus' + (L.keepNav ? ' kn' : '') + (leaving ? ' fx-out' : '')} role="dialog" aria-modal="true" aria-label="Create invoice">

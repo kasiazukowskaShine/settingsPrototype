@@ -1,22 +1,27 @@
 import { Sw } from '../TemplateEditor.jsx'
 import Icon, { ICONS } from '../Icon.jsx'
+import { newLine } from './lines.js'
 
-const PEOPLE = ['Maria Peterson', 'Nova Consulting', 'Atelier Dumontel', 'James Burton']
+export const PEOPLE = ['Maria Peterson', 'Nova Consulting', 'Atelier Dumontel', 'James Burton']
 const TERMS = ['Within 30 days - due on 24/04/2025', 'Within 14 days', 'Within 60 days', 'On receipt']
-const UNITS = ['Stk.', 'Hour', 'Day', 'Piece']
-const VATS = ['21%', '9%', '0%']
+export const UNITS = ['Stk.', 'Hour', 'Day', 'Piece']
+export const VATS = ['21%', '9%', '0%']
 
 export const eur = (n) => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/ | /g, ' ') + ' EUR'
 export const lineTotal = (it) => it.qty * it.price
 
 export function newInvoice() {
   return {
-    customer: 'Maria Peterson',
-    issuer: 'Maria Peterson',
+    number: 'INVOICE - 2026-7',
+    template: 'Services by the hour',
+    recurring: false,
+    customer: '',
+    issuer: '',
     issue: '18/12/2026',
     sale: '18/12/2026',
     message: 'We appreciate your trust.',
     items: [],
+    lines: [{ ...newLine(), id: 'l0' }], // the editor's line items (the modal flow uses items + entry); fixed id so a fresh invoice equals its original
     entry: { title: '', date: '19/02/26', qty: '1,00', unit: 'Stk.', price: '', vat: '21%' },
     terms: TERMS[0],
     bank: true,
@@ -25,10 +30,15 @@ export function newInvoice() {
   }
 }
 
-function Sel({ value, opts, onChange, id }) {
+export function Sel({ value, opts, onChange, id, placeholder }) {
   return (
     <div className="icf-sel">
-      <select id={id} className="sel" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select id={id} className={'sel' + (placeholder && !value ? ' ph' : '')} value={value} onChange={(e) => onChange(e.target.value)}>
+        {placeholder && (
+          <option value="" disabled hidden>
+            {placeholder}
+          </option>
+        )}
         {opts.map((o) => (
           <option key={o}>{o}</option>
         ))}
@@ -38,14 +48,14 @@ function Sel({ value, opts, onChange, id }) {
   )
 }
 
-const Cal = () => (
+export const Cal = () => (
   <Icon>
     <rect x="4" y="5" width="16" height="15" rx="2" />
     <path d="M4 10h16M9 3v4M15 3v4" />
   </Icon>
 )
 
-function DateInput({ id, value, onChange }) {
+export function DateInput({ id, value, onChange }) {
   return (
     <div className="icf-date">
       <input id={id} className="inp" value={value} onChange={(e) => onChange(e.target.value)} />

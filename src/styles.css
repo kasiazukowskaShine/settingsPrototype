@@ -380,3 +380,11 @@ table.tb{width:100%;border-collapse:collapse;min-width:760px}
 .is-scrolling::-webkit-scrollbar-thumb:hover{background-color:rgba(0,0,0,.42)}
 :root[data-theme="dark"] .is-scrolling::-webkit-scrollbar-thumb{background-color:rgba(255,255,255,.28)}
 @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:transparent transparent}.is-scrolling{scrollbar-color:rgba(0,0,0,.28) transparent}}
+
+/* Live preview: grey skeleton bars that turn into text as the form is filled in */
+.paper.live i.sk{display:block;height:6px;max-width:100%;border-radius:3px;background:#e9ebef;margin:3px 0}
+.paper.live td i.sk{margin:3px 0 3px auto}
+.paper.live td:first-child i.sk{margin-left:0}
+.paper.live .fill{animation:sk-in .3s ease-out}
+@keyframes sk-in{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.paper.live .fill{animation:none}}
