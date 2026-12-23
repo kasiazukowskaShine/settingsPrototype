@@ -8,10 +8,11 @@ name: Deploy prototype to GitHub Pages
 #   test-A     -> https://<user>.github.io/<repo>/test-A/
 #   test-B     -> https://<user>.github.io/<repo>/test-B/
 #   templatesTest -> https://<user>.github.io/<repo>/templatesTest/
+#   createInvoice -> https://<user>.github.io/<repo>/createInvoice/
 # Keep this file the same on every branch listed below: a push publishes the whole site from that branch's copy.
 on:
   push:
-    branches: [main, layout-v2, layout-v2-previewright, layout-v3, test-A, test-B, templatesTest]
+    branches: [main, layout-v2, layout-v2-previewright, layout-v3, test-A, test-B, templatesTest, createInvoice]
   workflow_dispatch:
 
 permissions:
@@ -55,6 +56,10 @@ jobs:
         with:
           ref: templatesTest
           path: tt-src
+      - uses: actions/checkout@v4
+        with:
+          ref: createInvoice
+          path: ci-src
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -93,6 +98,11 @@ jobs:
         run: npm ci && npm run build
         env:
           VITE_PROTO: '1'
+      - name: Build createInvoice
+        working-directory: ci-src
+        run: npm ci && npm run build
+        env:
+          VITE_PROTO: '1'
       - name: Assemble site
         run: |
           mkdir site
@@ -109,6 +119,8 @@ jobs:
           cp -r tb-src/dist/. site/test-B/
           mkdir site/templatesTest
           cp -r tt-src/dist/. site/templatesTest/
+          mkdir site/createInvoice
+          cp -r ci-src/dist/. site/createInvoice/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
